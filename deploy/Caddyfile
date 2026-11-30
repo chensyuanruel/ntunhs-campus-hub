@@ -1,0 +1,16 @@
+{$SITE_HOST} {
+    encode zstd gzip
+    request_body {
+        max_size 24576
+    }
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy no-referrer
+        Strict-Transport-Security "max-age=31536000"
+        -Server
+    }
+    reverse_proxy app:3000 {
+        flush_interval -1
+    }
+}

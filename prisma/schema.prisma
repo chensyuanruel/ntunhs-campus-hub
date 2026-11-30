@@ -1,0 +1,558 @@
+generator client {
+  provider = "prisma-client"
+  output = "../src/generated/prisma"
+}
+datasource db {
+  provider = "sqlite"
+}
+enum Role {
+  STUDENT
+  TEACHER
+  ADMIN
+}
+model User {
+  id String @id
+  username String @unique
+  displayName String
+  role Role
+  active Boolean @default(true)
+  isDemo Boolean @default(false)
+  passwordHash String?
+  privateNote String @default("")
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  sessions Session[]
+  teaching TeachingAssignment[]
+  enrollments Enrollment[]
+  audits AuditLog[]
+  plans Plan[]
+  courseFavorites CourseFavorite[]
+  completedCourses CompletedCourse[]
+  portfolios PortfolioEntry[]
+  submissions Submission[]
+  gradesIssued Grade[]
+  leaveRequests LeaveRequest[]
+  leaveReviews LeaveReview[]
+  preference UserPreference?
+  notifications Notification[]
+  events Event[]
+  favorites Favorite[]
+  reservations Reservation[]
+  feedbacks Feedback[]
+  syncJobs SyncJob[]
+  deletedAt DateTime?
+}
+model Session {
+  id String @id @default(cuid())
+  tokenHash String @unique
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([userId])
+  @@index([expiresAt])
+}
+model Department {
+  id String @id
+  name String @unique
+  courses Course[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Term {
+  id String @id
+  name String
+  startAt DateTime
+  endAt DateTime
+  weekStartAt DateTime?
+  excludedDatesJson String @default("[]")
+  calendarSourceUrl String @default("")
+  active Boolean @default(true)
+  courses Course[]
+  plans Plan[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Course {
+  id String @id
+  code String
+  name String
+  departmentId String
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  termId String
+  term Term @relation(fields: [termId], references: [id], onDelete: Restrict)
+  credits Float
+  grade Int @default(1)
+  className String @default("示範班")
+  required Boolean @default(false)
+  capacity Int?
+  selectedCount Int?
+  language String @default("華語（模擬）")
+  description String @default("本站虛構課程，非校方資訊。")
+  prerequisiteText String @default("無模擬先修要求。")
+  sourceKind String @default("LEGACY")
+  sourceSnapshotId String? @unique
+  sourceSnapshot PublicCourse? @relation(fields:[sourceSnapshotId],references:[id],onDelete:SetNull)
+  sourceTeachers String @default("")
+  sourceWeeks String @default("")
+  sourceUrl String @default("")
+  sourceCheckedAt DateTime?
+  subjectCode String @default("")
+  active Boolean @default(true)
+  scheduleVerified Boolean @default(false)
+  adminNote String @default("")
+  version Int @default(1)
+  assignments Assignment[]
+  portfolios PortfolioEntry[]
+  leaveReviews LeaveReview[]
+  prerequisiteId String?
+  prerequisite Course? @relation("Prerequisite", fields: [prerequisiteId], references: [id], onDelete: SetNull)
+  advancedCourses Course[] @relation("Prerequisite")
+  planItems PlanItem[]
+  favorites CourseFavorite[]
+  completedRecords CompletedCourse[]
+  teaching TeachingAssignment[]
+  meetings CourseMeeting[]
+  enrollments Enrollment[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([termId, code])
+  @@index([departmentId])
+}
+model CourseMeeting {
+  id String @id
+  courseId String
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  weekday Int
+  startMinute Int
+  endMinute Int
+  campus String
+  room String
+  weeksJson String @default("[]")
+  periodsJson String @default("[]")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([courseId])
+}
+model TeachingAssignment {
+  id String @id
+  courseId String
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  teacherId String
+  teacher User @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([teacherId, courseId])
+}
+model Enrollment {
+  id String @id
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  courseId String
+  course Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([userId, courseId])
+}
+model AuditLog {
+  id String @id @default(cuid())
+  actorId String?
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action String
+  targetId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([actorId, createdAt])
+}
+model RateLimitBucket {
+  key String @id
+  count Int @default(1)
+  expiresAt DateTime
+}
+
+enum PlanStatus {
+  draft
+  confirmed
+}
+model Plan {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  termId String
+  term Term @relation(fields: [termId], references: [id], onDelete: Restrict)
+  name String
+  status PlanStatus @default(draft)
+  requestKey String?
+  archivedReason String @default("")
+  version Int @default(1)
+  items PlanItem[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([userId, termId])
+  @@unique([userId, requestKey])
+}
+model PlanItem {
+  id String @id @default(cuid())
+  planId String
+  sourceVersion Int @default(1)
+  plan Plan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  courseId String
+  course Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([planId, courseId])
+  @@index([courseId])
+}
+model CourseFavorite {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId String
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([userId, courseId])
+}
+model CompletedCourse {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  courseId String
+  course Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  recognitionKey String @default("")
+  score Int
+  passed Boolean @default(false)
+  recognized Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([userId, courseId])
+}
+model DemoSetting {
+  id String @id
+  maxCredits Int @default(25)
+  conflictMode String @default("block")
+  capacityMode String @default("warn")
+  prerequisiteMode String @default("warn")
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PublicCourseImport {
+  id String @id @default(cuid())
+  term String
+  termLabel String
+  sourceUrl String
+  verifiedAt DateTime
+  sourceHash String
+  contentHash String
+  sourceRowCount Int
+  courseCount Int
+  meetingCount Int
+  courses PublicCourse[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([term, contentHash])
+  @@index([term, verifiedAt])
+}
+model PublicCourse {
+  id String @id
+  importId String
+  import PublicCourseImport @relation(fields: [importId], references: [id], onDelete: Restrict)
+  sourceKey String
+  term String
+  code String
+  subjectCode String
+  name String
+  department String
+  grade String
+  classGroup String
+  className String
+  teachers String
+  credits Float?
+  courseType String
+  publishedCount Int?
+  weeksText String
+  notes String
+  scheduleCount Int
+  canonicalCourse Course?
+  meetings PublicCourseMeeting[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([importId, sourceKey])
+  @@unique([importId, code])
+  @@index([importId, department])
+}
+model PublicCourseMeeting {
+  id String @id
+  courseId String
+  course PublicCourse @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  weekday Int?
+  periodLabel String
+  timeText String
+  periodsJson String
+  room String
+  roomName String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([courseId, weekday])
+}
+
+model PortfolioEntry {
+ id String @id @default(cuid())
+ userId String
+ user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+ courseId String?
+ course Course? @relation(fields:[courseId],references:[id],onDelete:SetNull)
+ type String
+ title String
+ date DateTime
+ content String
+ tagsJson String @default("[]")
+ url String @default("")
+ visibility String @default("private")
+ state String @default("draft")
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@index([userId,date])
+}
+model Assignment {
+ id String @id @default(cuid())
+ courseId String
+ course Course @relation(fields:[courseId],references:[id],onDelete:Restrict)
+ title String
+ instructions String
+ dueAt DateTime
+ maxScore Int @default(100)
+ allowLate Boolean @default(true)
+ allowResubmitAfterReview Boolean @default(false)
+ version Int @default(1)
+ submissions Submission[]
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@index([courseId,dueAt])
+}
+model Submission {
+ id String @id @default(cuid())
+ assignmentId String
+ assignment Assignment @relation(fields:[assignmentId],references:[id],onDelete:Restrict)
+ userId String
+ user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+ revision Int
+ text String
+ url String @default("")
+ requestKey String
+ submittedAt DateTime @default(now())
+ grade Grade?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([assignmentId,userId,revision])
+ @@unique([userId,requestKey])
+}
+model Grade {
+ id String @id @default(cuid())
+ submissionId String @unique
+ submission Submission @relation(fields:[submissionId],references:[id],onDelete:Cascade)
+ teacherId String
+ teacher User @relation(fields:[teacherId],references:[id],onDelete:Restrict)
+ score Int
+ feedback String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+}
+model LeaveRequest {
+ id String @id @default(cuid())
+ userId String
+ user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+ type String
+ startAt DateTime
+ endAt DateTime
+ reason String
+ proofNote String @default("")
+ state String @default("draft")
+ version Int @default(1)
+ requestKey String
+ reviews LeaveReview[]
+ timeline LeaveTimeline[]
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([userId,requestKey])
+ @@index([userId,state])
+}
+model LeaveReview {
+ id String @id @default(cuid())
+ requestId String
+ request LeaveRequest @relation(fields:[requestId],references:[id],onDelete:Cascade)
+ courseId String
+ course Course @relation(fields:[courseId],references:[id],onDelete:Restrict)
+ teacherId String
+ teacher User @relation(fields:[teacherId],references:[id],onDelete:Restrict)
+ status String @default("pending")
+ reason String @default("")
+ decidedAt DateTime?
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([requestId,courseId,teacherId])
+ @@index([teacherId,status])
+}
+model LeaveTimeline {
+ id String @id @default(cuid())
+ requestId String
+ request LeaveRequest @relation(fields:[requestId],references:[id],onDelete:Cascade)
+ actorLabel String
+ action String
+ note String @default("")
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+}
+model UserPreference {
+ userId String @id
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ avatarColor String @default("green")
+ departmentName String @default("")
+ grade Int @default(1)
+ graduationTarget Int @default(128)
+ preferredPlanId String @default("")
+ notifyAssignments Boolean @default(true)
+ notifyReviews Boolean @default(true)
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+}
+model Notification {
+ id String @id @default(cuid())
+ userId String
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ eventKey String
+ type String
+ title String
+ message String
+ href String
+ readAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([userId,eventKey])
+ @@index([userId,readAt])
+}
+model Event {
+ id String @id @default(cuid())
+ userId String?
+ user User? @relation(fields:[userId],references:[id],onDelete:Restrict)
+ title String
+ category String
+ description String @default("")
+ startAt DateTime
+ endAt DateTime
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@index([userId,startAt])
+}
+model CampusResource {
+ favorites Favorite[]
+ id String @id @default(cuid())
+ kind String
+ title String
+ category String
+ description String
+ url String @default("")
+ sourceUrl String @default("")
+ sourceStatus String @default("TEST")
+ verifiedAt DateTime?
+ campus String @default("")
+ address String @default("")
+ positionX Int @default(50)
+ positionY Int @default(50)
+ pinned Boolean @default(false)
+ published Boolean @default(true)
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@index([kind,published])
+}
+model Favorite {
+ id String @id @default(cuid())
+ userId String
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ resourceId String
+ resource CampusResource @relation(fields:[resourceId],references:[id],onDelete:Cascade)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([userId,resourceId])
+}
+model Venue {
+ id String @id @default(cuid())
+ name String
+ description String
+ capacity Int
+ campus String
+ openStartMinute Int @default(480)
+ openEndMinute Int @default(1260)
+ active Boolean @default(true)
+ version Int @default(1)
+ reservations Reservation[]
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+}
+model Reservation {
+ id String @id @default(cuid())
+ userId String
+ user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+ venueId String
+ venue Venue @relation(fields:[venueId],references:[id],onDelete:Restrict)
+ title String
+ participants Int
+ startAt DateTime
+ endAt DateTime
+ state String @default("active")
+ requestKey String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([userId,requestKey])
+ @@index([venueId,startAt,endAt])
+}
+model Feedback {
+ id String @id @default(cuid())
+ userId String
+ user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+ category String
+ title String
+ content String
+ state String @default("open")
+ requestKey String
+ version Int @default(1)
+ replies FeedbackReply[]
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([userId,requestKey])
+}
+model FeedbackReply {
+ id String @id @default(cuid())
+ feedbackId String
+ feedback Feedback @relation(fields:[feedbackId],references:[id],onDelete:Cascade)
+ authorLabel String
+ content String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+}
+model SyncJob {
+ id String @id @default(cuid())
+ userId String
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ requestKey String
+ scope String @default("LOCAL_TEST_NOTIFICATIONS")
+ status String @default("running")
+ attempt Int @default(1)
+ summary String @default("")
+ errorCode String @default("")
+ finishedAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([userId,requestKey])
+}

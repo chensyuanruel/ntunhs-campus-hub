@@ -1,0 +1,15 @@
+import {test,expect} from "@playwright/test";
+const source="https://system10.ntunhs.edu.tw/AcadInfoSystem/Modules/QueryCourse/QueryCourse.aspx";
+test("public snapshot search, persisted filters, raw weeks, time details and source exit notice",async({page})=>{
+ await page.goto("/courses/public");await expect(page.getByRole("heading",{name:"探索校方公開課表",exact:true})).toBeVisible();await expect(page.getByText("校方公開資料快照",{exact:true})).toBeVisible();await expect(page.getByRole("heading",{name:"找到 1,274 門公開課程",exact:true})).toBeVisible();
+ const link=page.getByRole("link",{name:/前往校方公開查詢/});await expect(link).toHaveAttribute("href",source);await expect(link).toHaveAttribute("target","_blank");await expect(link).toContainText("將離開本站並開啟新分頁");
+ await page.getByLabel("關鍵字",{exact:true}).fill("R語言");await page.getByRole("button",{name:"查詢公開課程",exact:true}).click();await expect(page).toHaveURL(/q=/);await page.reload();await expect(page.getByLabel("關鍵字",{exact:true})).toHaveValue("R語言");await page.getByRole("link",{name:"課表與來源詳情 →",exact:true}).first().click();await expect(page).toHaveURL(/\/courses\/public\/public-/);await expect(page.getByRole("heading",{name:"R語言",level:1,exact:true})).toBeVisible();await expect(page.getByRole("main").getByText("上課週次：全18週",{exact:true})).toBeVisible();await expect(page.getByRole("main").getByText("第 1 節 08:10–09:00",{exact:true})).toBeVisible();await expect(page.getByRole("button",{name:"加入模擬方案"})).toHaveCount(0);
+});
+test("public HTTP is anonymous/read-only; malformed conditions and unknown IDs rejected",async({request})=>{
+ const result=await request.get("/api/public-courses?term=1151");expect(result.status()).toBe(200);const data=await result.json();expect(data.run.courseCount).toBe(1274);expect(data.courses).toHaveLength(20);expect(data.run.sourceUrl).toBe(source);expect(JSON.stringify(data)).not.toContain("passwordHash");expect(JSON.stringify(data)).not.toContain("__VIEWSTATE");
+ expect((await request.post("/api/public-courses",{data:{name:"overwrite"}})).status()).toBe(405);expect((await request.get("/api/public-courses/missing-public-course")).status()).toBe(404);expect((await request.get("/api/public-courses?start=20:00&end=08:00")).status()).toBe(422);const empty=await request.get("/api/public-courses?term=1141");expect((await empty.json()).run).toBeNull();
+});
+test("public mobile/tablet/desktop filtering, empty state, and separate simulation link",async({page})=>{
+ for(const width of [360,768,1440]){await page.setViewportSize({width,height:900});await page.goto("/courses/public?q=not-an-existing-public-course");await expect(page.getByRole("heading",{name:"沒有符合條件的公開課程",exact:true})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);await page.screenshot({path:`test-results/public-courses-${width}.png`,fullPage:true});}
+ await page.getByRole("link",{name:"公開課程規劃",exact:true}).click();await expect(page.getByRole("heading",{name:"探索校方公開課程",exact:true})).toBeVisible();await expect(page.getByRole("heading",{name:"找到 1274 門公開課程",exact:true})).toBeVisible();
+});

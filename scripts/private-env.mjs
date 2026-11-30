@@ -1,0 +1,4 @@
+import {fileURLToPath} from 'node:url';
+import {resolve} from 'node:path';
+export function validatePrivateEnv(env){const errors=[];if(env.NODE_ENV!=='production'||env.APP_ENV!=='private'||env.DEMO_AUTH!=='false')errors.push('正式模式必須停用示範登入');const hostname=env.SITE_HOST??'';if(!/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i.test(hostname)||/(^|\.)example\.(com|net|org)$|\.invalid$/i.test(hostname))errors.push('請設定實際網域');if(env.APP_ORIGIN!==`https://${hostname}`)errors.push('APP_ORIGIN必須與HTTPS網域完全一致');if(env.DATABASE_URL!=='file:/data/campus.db')errors.push('此容器方案必須使用/data持久資料庫');return errors;}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){const errors=validatePrivateEnv(process.env);if(errors.length){console.error(`私人部署設定尚未完成：${errors.join('；')}。`);process.exitCode=1;}}

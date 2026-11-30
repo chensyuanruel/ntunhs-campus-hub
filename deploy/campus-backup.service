@@ -1,0 +1,9 @@
+[Unit]
+Description=NTUNHS Campus Hub verified private database backup
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/ntunhs-campus-hub
+ExecStart=/usr/bin/docker compose --env-file deploy/private.env -f deploy/compose.yaml exec -T app python3 scripts/backup-private.py --directory /backups --keep-days 30

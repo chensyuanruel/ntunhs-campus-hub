@@ -1,0 +1,59 @@
+{
+  "name": "ntunhs-campus-hub",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "db:generate": "prisma generate",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:seed": "prisma db seed",
+    "db:setup": "npm run db:generate && npm run db:migrate && npm run db:seed",
+    "typecheck": "tsc --noEmit",
+    "account:create": "tsx scripts/create-account.ts",
+    "test:prepare": "DATABASE_URL=file:./prisma/p1-test.db tsx scripts/test-db.ts",
+    "test": "npm run test:prepare && npm run test:public-parser && NODE_ENV=development APP_ENV=test DEMO_AUTH=true DATABASE_URL=file:./prisma/p1-test.db tsx --test --test-concurrency=1 tests/security.test.ts tests/planner.test.ts tests/public-courses.test.ts tests/workflows.test.ts tests/completion.test.ts",
+    "test:e2e": "npm run test:prepare && playwright test",
+    "postinstall": "prisma generate",
+    "test:production": "npm run test:prepare && npm run build && DATABASE_URL=file:./prisma/p1-test.db tsx tests/production-smoke.ts",
+    "public:import": "tsx scripts/import-public-courses.ts",
+    "public:refresh": "tsx scripts/refresh-public-courses.ts",
+    "test:public-parser": "python3 tests/public-course-parser.test.py",
+    "private:init": "tsx scripts/init-private.ts",
+    "private:admin": "tsx scripts/bootstrap-admin.ts",
+    "test:deploy": "tsx tests/private-deployment.ts"
+  },
+  "dependencies": {
+    "@prisma/adapter-better-sqlite3": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "bcryptjs": "3.0.3",
+    "dotenv": "17.2.3",
+    "next": "16.4.3",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1",
+    "@tailwindcss/turbopack": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.3",
+    "ical.js": "2.2.1",
+    "prisma": "7.10.1",
+    "tailwindcss": "^4",
+    "tsx": "4.20.6",
+    "typescript": "^5"
+  },
+  "allowScripts": {
+    "better-sqlite3@12.11.1": true,
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true,
+    "esbuild@0.25.12": true
+  }
+}

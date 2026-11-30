@@ -1,0 +1,12 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import {db} from "@/lib/db";
+import { currentActor } from "@/lib/http";
+import { AppError } from "@/lib/security";
+import type { ReactNode } from "react";
+import { LogoutButton } from "./workspace-client";
+async function SessionControl(){let actor=null;try{actor=await currentActor();}catch(error){if(!(error instanceof AppError&&error.status===401))throw error;}if(!actor)return <Link className="subtle-button" href="/login">本站登入</Link>;const prefs=await db.userPreference.findUnique({where:{userId:actor.id}});const colors:Record<string,string>={green:"#326b4c",blue:"#376f96",purple:"#765b95",orange:"#94632b"};return <div className="session-control"><span className="avatar" style={{background:colors[prefs?.avatarColor??"green"]??colors.green}} aria-label={`本站頭像：${actor.displayName}`}>{actor.displayName.slice(0,1)}</span><LogoutButton/></div>;}
+export function Workspace({title,description,children}:{title:string;description:string;children:ReactNode}) {
+ return <div className="workspace wrap"><header className="workspace-head"><Link href="/" className="workspace-brand">NTUNHS <strong>Campus Hub</strong><small>北護智慧校園整合平台</small></Link><Suspense fallback={<Link className="subtle-button" href="/login">本站登入</Link>}><SessionControl/></Suspense></header><details className="workspace-nav"><summary>工作區導覽</summary><nav aria-label="工作區導覽"><Link href="/">首頁</Link><Link href="/dashboard">個人儀表板</Link><Link href="/profile">個人中心</Link><Link href="/courses/public">校方公開課表</Link><Link href="/courses">公開課程查詢</Link><Link href="/planner">選課方案</Link><Link href="/timetable">模擬課表</Link><Link href="/review/leave">教師工作區</Link><Link href="/learning">作業學習</Link><Link href="/portfolio">學習歷程</Link><Link href="/leave">請假</Link><Link href="/portal">官方入口</Link><Link href="/notifications">通知</Link><Link href="/preferences">偏好與資料</Link><Link href="/admin">管理工作區</Link></nav></details><main id="main"><p className="eyebrow">CAMPUS WORKSPACE</p><h1 className="workspace-title">{title}</h1><p className="workspace-intro">{description}</p>{children}</main><footer><span>NTUNHS Campus Hub</span><p>本機私人測試 · 所有校務操作僅儲存於本站</p><Link href="/help">使用說明</Link><Link href="/privacy">隱私說明</Link><Link href="/about">關於平台</Link></footer></div>;
+}
+export function LoadingPanel(){return <div className="workspace wrap"><main id="main" className="workspace-panel" role="status">正在驗證登入狀態與載入本站資料…</main></div>;}

@@ -1,0 +1,52 @@
+name: ntunhs-campus-hub
+services:
+  app:
+    image: ntunhs-campus-hub:${APP_VERSION:-local}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    environment:
+      NODE_ENV: production
+      APP_ENV: private
+      DEMO_AUTH: "false"
+      SITE_HOST: ${SITE_HOST:?Set SITE_HOST in deploy/private.env}
+      APP_ORIGIN: https://${SITE_HOST}
+      DATABASE_URL: file:/data/campus.db
+      NEXT_TELEMETRY_DISABLED: "1"
+    volumes:
+      - campus-data:/data
+      - campus-backups:/backups
+    expose:
+      - "3000"
+    init: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+  caddy:
+    image: caddy:2
+    environment:
+      SITE_HOST: ${SITE_HOST:?Set SITE_HOST in deploy/private.env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  campus-data:
+  campus-backups:
+  caddy-data:
+  caddy-config:

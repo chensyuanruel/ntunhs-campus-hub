@@ -1376,7 +1376,7 @@ export function TimetableClient({
                           </td>
                         );
                       }
-                      const searchUrl = `/courses?termId=${encodeURIComponent(plan.termId)}&weekday=${day}&start=${encodeURIComponent(startStr)}&end=${encodeURIComponent(endStr)}`;
+                      const searchUrl = `/courses?weekday=${day}&start=${encodeURIComponent(startStr)}&end=${encodeURIComponent(endStr)}`;
                       return (
                         <td key={`${day}-${slot.period}`} style={{ padding: "0.45rem", borderRight: "1px solid #e2e8f0", verticalAlign: "stretch", height: `${ROW_HEIGHT}px`, backgroundColor: "#ffffff" }}>
                           {showFreeSlots ? (

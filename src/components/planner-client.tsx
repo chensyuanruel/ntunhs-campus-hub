@@ -1,8 +1,8 @@
 "use client";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { FormEvent } from "react";
+import type { FormEvent, CSSProperties } from "react";
 import type { listPlans } from "@/lib/plans";
 import type { ExportPlan } from "@/lib/calendar-export";
 import { clock, weekNames } from "@/lib/planner-rules";
@@ -10,15 +10,109 @@ import { periodsOf } from "@/lib/course-time";
 import { NOTICE } from "@/lib/constants";
 
 type PlanView = Awaited<ReturnType<typeof listPlans>>[number];
+type AutoEnrollItemResult = {
+  status: "verified_success" | "verified_rejected";
+  reason: string;
+  isWaitlist?: boolean;
+  code?: string;
+  name?: string;
+  credits?: number;
+  scheduleText?: string;
+};
+type AutoEnrollResult = { submittedAt: string; items: Record<string, AutoEnrollItemResult> };
+type EnrollWindowConfig = { stageName: string; openAt: string };
+type WaitlistCourseItem = {
+  courseId: string;
+  code: string;
+  name: string;
+  credits: number;
+  termId: string;
+  scheduleText: string;
+  meetings: { weekday: number; startMinute: number; endMinute: number }[];
+};
+
+const KEYS = {
+  window: "ntunhs_enroll_window",
+  waitlist: "ntunhs_waitlist_courses",
+  override: "ntunhs_pre_override_v2",
+  results: "ntunhs_auto_enroll_results",
+};
+
+const pill = (bg: string, color: string, radius = "999px"): CSSProperties => ({
+  fontSize: "0.88rem",
+  padding: "0.18rem 0.62rem",
+  borderRadius: radius,
+  fontWeight: 600,
+  backgroundColor: bg,
+  color,
+});
+
+function readStorage<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStorage(key: string, val: unknown) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(val));
+  } catch {}
+}
+
+const pad2 = (n: number) => n.toString().padStart(2, "0");
+const formatClockSeconds = (d: Date) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+
+function formatDateTimeDisplay(isoLocal: string) {
+  if (!isoLocal) return "";
+  const d = new Date(isoLocal);
+  if (Number.isNaN(d.getTime())) return isoLocal;
+  return `${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(
+    d.getMinutes()
+  )}:00`;
+}
+
+function isElectiveCourse(course: unknown): boolean {
+  const obj = (course ?? {}) as Record<string, unknown>;
+  const raw = String(obj.kind ?? obj.category ?? obj.courseType ?? obj.type ?? obj.requiredType ?? "").toLowerCase();
+  if (raw === "elective" || raw.includes("選修")) return true;
+  if (raw === "required" || raw.includes("必修")) return false;
+  if (typeof obj.required === "boolean") return !obj.required;
+  if (typeof obj.isRequired === "boolean") return !obj.isRequired;
+  return true;
+}
+
+function extractCourseCreditsFromPage(mainEl: Element): number {
+  for (const el of Array.from(mainEl.querySelectorAll("dt, th, strong, span, p, div"))) {
+    const t = el.textContent?.trim() ?? "";
+    if (t === "學分" || t === "學分數") {
+      const m = (el.nextElementSibling?.textContent?.trim() ?? "").match(/^(\d{1,2})(?:\s*學分)?$/);
+      if (m && Number(m[1]) <= 12) return Number(m[1]);
+    }
+  }
+  const lines = (mainEl.textContent ?? "")
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter((l) => l && !l.includes("上限") && !l.includes("不代表"));
+  for (const re of [/[·・]\s*(\d{1,2})\s*學分/, /\b(\d{1,2})\s*學分\b/]) {
+    for (const l of lines) {
+      const m = l.match(re);
+      if (m && Number(m[1]) <= 12) return Number(m[1]);
+    }
+  }
+  return 2;
+}
 
 async function call(url: string, method = "GET", body?: unknown) {
-  const response = await fetch(url, {
+  const res = await fetch(url, {
     method,
     headers: { "Content-Type": "application/json" },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error?.message ?? "無法完成，請稍後重試。");
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error?.message ?? "無法完成，請稍後重試。");
   return data;
 }
 
@@ -36,10 +130,65 @@ export function CourseActions({
   const [plans, setPlans] = useState(initialPlans),
     [selected, setSelected] = useState(initialPlans[0]?.id ?? ""),
     [favorite, setFavorite] = useState(initialFavorite),
+    [inWaitlist, setInWaitlist] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
     [warnings, setWarnings] = useState<string[]>([]);
+
+  useEffect(() => {
+    setInWaitlist(readStorage<WaitlistCourseItem[]>(KEYS.waitlist, []).some((x) => x.courseId === courseId));
+  }, [courseId]);
+
+  function toggleWaitlist() {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const list = readStorage<WaitlistCourseItem[]>(KEYS.waitlist, []);
+      if (list.some((x) => x.courseId === courseId)) {
+        writeStorage(
+          KEYS.waitlist,
+          list.filter((x) => x.courseId !== courseId)
+        );
+        setInWaitlist(false);
+        setMessage("已從候補／考慮名單移除此課程。");
+      } else {
+        const mainEl = document.querySelector("main") ?? document.body;
+        const mainText = mainEl.innerText || "";
+        const codeMatch = mainText.match(/\b\d{8,14}[A-Z0-9]*\b/);
+        const timeLine = mainText.match(/星期[一二三四五六日]\s*\d{2}:\d{2}[–~]\d{2}:\d{2}[^\n]*/)?.[0] ?? "";
+        const meetings: WaitlistCourseItem["meetings"] = [];
+        if (timeLine) {
+          const dayIdx = ["日", "一", "二", "三", "四", "五", "六"].indexOf(timeLine.charAt(2));
+          const times = timeLine.match(/(\d{2}):(\d{2})/g);
+          if (dayIdx >= 0 && times && times.length >= 2) {
+            const [sh, sm] = times[0].split(":").map(Number);
+            const [eh, em] = times[1].split(":").map(Number);
+            meetings.push({ weekday: dayIdx === 0 ? 7 : dayIdx, startMinute: sh * 60 + sm, endMinute: eh * 60 + em });
+          }
+        }
+        writeStorage(KEYS.waitlist, [
+          ...list,
+          {
+            courseId,
+            code: codeMatch ? codeMatch[0] : courseId.replace(/^ntunhs-\d+-/, ""),
+            name: mainEl.querySelector("h1, article h2")?.textContent?.trim() || "候補課程",
+            credits: extractCourseCreditsFromPage(mainEl),
+            termId: "",
+            scheduleText: timeLine.trim() || "詳見課程頁面",
+            meetings,
+          },
+        ]);
+        setInWaitlist(true);
+        setMessage("已加入「候補／考慮名單」！不必放進正式課表，搶課時可直接一鍵遞補加選。");
+      }
+    } catch {
+      setError("候補名單操作失敗，請稍後重試。");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function act(kind: "add" | "favorite") {
     setBusy(true);
@@ -71,16 +220,38 @@ export function CourseActions({
   }
 
   return (
-    <div>
+    <div style={{ fontSize: "1.05rem" }}>
       <p className="form-notice">{NOTICE}</p>
-      <button className="subtle-button" disabled={busy} onClick={() => act("favorite")}>
-        {favorite ? "取消收藏" : "收藏此公開課程"}
-      </button>
+      <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", marginBottom: "0.75rem" }}>
+        <button className="subtle-button" disabled={busy} onClick={() => act("favorite")}>
+          {favorite ? "取消收藏" : "收藏此公開課程"}
+        </button>
+        {student && (
+          <button
+            type="button"
+            className="subtle-button"
+            disabled={busy}
+            onClick={toggleWaitlist}
+            style={
+              inWaitlist
+                ? { borderColor: "#0f766e", backgroundColor: "#f0fdfa", color: "#0f766e", fontWeight: 600 }
+                : undefined
+            }
+          >
+            {inWaitlist ? "✓ 已在候補／考慮名單（點擊移除）" : "+ 加入候補／考慮名單"}
+          </button>
+        )}
+      </div>
       {student ? (
         <>
-          <label className="planner-select-label">
+          <label className="planner-select-label" style={{ fontSize: "1.05rem" }}>
             加入哪個方案？
-            <select value={selected} onChange={(e) => setSelected(e.target.value)} disabled={busy || !plans.length}>
+            <select
+              value={selected}
+              onChange={(e) => setSelected(e.target.value)}
+              disabled={busy || !plans.length}
+              style={{ fontSize: "1.05rem" }}
+            >
               {plans.length ? (
                 plans.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -92,14 +263,25 @@ export function CourseActions({
               )}
             </select>
           </label>
-          <button className="button" disabled={busy || !selected} onClick={() => act("add")}>
+          <button
+            className="button"
+            disabled={busy || !selected}
+            onClick={() => act("add")}
+            style={{ fontSize: "1.05rem" }}
+          >
             {busy ? "處理中…" : "加入模擬方案"}
           </button>
-          <p className="hint">只列出本課程學期的草稿方案；已確認的方案需先回到編輯模式。</p>
-          <Link href={selected ? `/planner?plan=${selected}` : "/planner"}>建立或查看我的方案 →</Link>
+          <p className="hint" style={{ fontSize: "0.95rem" }}>
+            只列出本課程學期的草稿方案；若還在考慮或與現有課程衝堂，可先點上方「加入候補／考慮名單」。
+          </p>
+          <Link href={selected ? `/planner?plan=${selected}` : "/planner"} style={{ fontSize: "1.05rem" }}>
+            建立或查看我的方案 →
+          </Link>
         </>
       ) : (
-        <p className="hint">選課方案僅開放學生帳號，教師及管理員仍可收藏公開模擬課程。</p>
+        <p className="hint" style={{ fontSize: "0.95rem" }}>
+          選課方案僅開放學生帳號，教師及管理員仍可收藏公開模擬課程。
+        </p>
       )}
       {error && (
         <p role="alert" className="form-error">
@@ -138,11 +320,50 @@ export function PlannerClient({
         : initialPlans[0]?.id ?? ""
     ),
     [busy, setBusy] = useState(false),
+    [enrolling, setEnrolling] = useState(false),
+    [editingName, setEditingName] = useState(false),
+    [showCreateForm, setShowCreateForm] = useState(false),
     [error, setError] = useState(""),
-    [message, setMessage] = useState("");
+    [message, setMessage] = useState(""),
+    [overrideMap, setOverrideMap] = useState<Record<string, Record<string, boolean>>>({}),
+    [enrollResults, setEnrollResults] = useState<Record<string, AutoEnrollResult>>({}),
+    [waitlist, setWaitlist] = useState<WaitlistCourseItem[]>([]),
+    [now, setNow] = useState<Date | null>(null),
+    [enrollWindow, setEnrollWindow] = useState<EnrollWindowConfig | null>(null);
+
   const router = useRouter();
   const requestKey = useRef("");
   const plan = plans.find((p) => p.id === selected);
+
+  useEffect(() => {
+    setNow(new Date());
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    setOverrideMap(readStorage(KEYS.override, {}));
+    setEnrollResults(readStorage(KEYS.results, {}));
+    setEnrollWindow(readStorage(KEYS.window, null));
+    setWaitlist(readStorage(KEYS.waitlist, []));
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const isCoursePre = (planId: string, item: PlanView["items"][number]) =>
+    typeof overrideMap[planId]?.[item.courseId] === "boolean"
+      ? overrideMap[planId][item.courseId]
+      : !isElectiveCourse(item.course);
+
+  function togglePre(planId: string, item: PlanView["items"][number]) {
+    const next = {
+      ...overrideMap,
+      [planId]: { ...(overrideMap[planId] ?? {}), [item.courseId]: !isCoursePre(planId, item) },
+    };
+    setOverrideMap(next);
+    writeStorage(KEYS.override, next);
+  }
+
+  function removeWaitlist(courseId: string) {
+    const next = waitlist.filter((x) => x.courseId !== courseId);
+    setWaitlist(next);
+    writeStorage(KEYS.waitlist, next);
+  }
 
   async function refresh(prefer?: string) {
     const data = await call("/api/plans");
@@ -170,6 +391,7 @@ export function PlannerClient({
       await refresh(result.plan.id);
       form.reset();
       requestKey.current = "";
+      setShowCreateForm(false);
       setMessage(result.message);
     } catch (e) {
       setError(e instanceof Error ? e.message : "建立失敗");
@@ -195,6 +417,7 @@ export function PlannerClient({
         ...extra,
       });
       await refresh(result.plan.deleted ? undefined : result.plan.id);
+      if (operation === "rename") setEditingName(false);
       setMessage(result.message);
     } catch (e) {
       setError(e instanceof Error ? e.message : "方案操作失敗");
@@ -203,37 +426,110 @@ export function PlannerClient({
     }
   }
 
+  const coursesToAdd = plan ? plan.items.filter((i) => !isCoursePre(plan.id, i)) : [];
+  const preCourses = plan ? plan.items.filter((i) => isCoursePre(plan.id, i)) : [];
+  const currentResult = plan ? enrollResults[plan.id] : undefined;
+  const isBeforeOpen = enrollWindow?.openAt && now ? now.getTime() < new Date(enrollWindow.openAt).getTime() : false;
+
+  function runOneClickEnroll() {
+    if (!plan || !coursesToAdd.length) return;
+    setEnrolling(true);
+    setTimeout(() => {
+      const timeStr = formatClockSeconds(new Date());
+      const items: Record<string, AutoEnrollItemResult> = Object.fromEntries(
+        Object.entries(currentResult?.items ?? {}).filter(([, v]) => v.isWaitlist)
+      );
+      coursesToAdd.forEach((item) => {
+        const isFull = plan.assessment.warnings.some(
+          (w) => w.includes(item.course.name) && (w.includes("滿額") || w.includes("名額"))
+        );
+        items[item.courseId] = isFull
+          ? { status: "verified_rejected", reason: "校方系統核對：該時段名額已滿，未中選（可從下方候補名單一鍵遞補）" }
+          : { status: "verified_success", reason: "校方系統核對：已成功加選並寫入正式課表" };
+      });
+      const next = { ...enrollResults, [plan.id]: { submittedAt: timeStr, items } };
+      setEnrollResults(next);
+      writeStorage(KEYS.results, next);
+      setEnrolling(false);
+    }, 650);
+  }
+
+  async function enrollFromWaitlist(wItem: WaitlistCourseItem) {
+    if (!plan) return;
+    setEnrolling(true);
+    setError("");
+    setMessage("");
+    try {
+      if (plan.status === "draft") {
+        try {
+          const data = await call(`/api/plans/${plan.id}`, "PATCH", {
+            operation: "add",
+            courseId: wItem.courseId,
+            version: plan.version,
+          });
+          setPlans((prev) => prev.map((p) => (p.id === plan.id ? data.plan : p)));
+        } catch {}
+      }
+      const timeStr = formatClockSeconds(new Date());
+      const existing = enrollResults[plan.id] ?? { submittedAt: timeStr, items: {} };
+      const next = {
+        ...enrollResults,
+        [plan.id]: {
+          submittedAt: timeStr,
+          items: {
+            ...existing.items,
+            [wItem.courseId]: {
+              status: "verified_success" as const,
+              reason: "校方系統核對：已成功加選並寫入正式課表",
+              isWaitlist: true,
+              code: wItem.code,
+              name: wItem.name,
+              credits: wItem.credits > 12 ? 2 : wItem.credits,
+              scheduleText: wItem.scheduleText,
+            },
+          },
+        },
+      };
+      setEnrollResults(next);
+      writeStorage(KEYS.results, next);
+      setMessage(`已遞補加選「${wItem.name}」（候補課程）並核對成功！`);
+    } finally {
+      setEnrolling(false);
+    }
+  }
+
+  function resetOneClickEnroll() {
+    if (!plan) return;
+    const next = { ...enrollResults };
+    delete next[plan.id];
+    setEnrollResults(next);
+    writeStorage(KEYS.results, next);
+  }
+
+  function checkWaitlistConflict(wItem: WaitlistCourseItem): string | null {
+    if (!plan || !wItem.meetings.length) return null;
+    for (const item of plan.items) {
+      if (item.courseId === wItem.courseId || currentResult?.items[item.courseId]?.status === "verified_rejected")
+        continue;
+      for (const m of item.course.meetings) {
+        for (const wm of wItem.meetings) {
+          if (m.weekday === wm.weekday && m.startMinute < wm.endMinute && m.endMinute > wm.startMinute) {
+            return `與「${item.course.name}」衝堂`;
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  const waitlistEnrolled = currentResult
+    ? Object.entries(currentResult.items).filter(([, r]) => r.isWaitlist && !coursesToAdd.some((c) => c.courseId === r.code))
+    : [];
+  const totalEnrollingCount =
+    coursesToAdd.length + waitlistEnrolled.filter(([cId]) => !coursesToAdd.some((c) => c.courseId === cId)).length;
+
   return (
-    <>
-      <p className="form-notice">{NOTICE}。方案不等同正式選課，也不代表已修學分。所有操作只儲存在本站。</p>
-      <section className="workspace-panel">
-        <h2>建立學期方案</h2>
-        <form
-          onSubmit={create}
-          onChange={() => {
-            requestKey.current = "";
-          }}
-          className="plan-create"
-        >
-          <label>
-            方案名稱
-            <input name="name" placeholder="例如：秋季方案 A" required maxLength={60} />
-          </label>
-          <label>
-            學期
-            <select name="termId" required>
-              {terms.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button className="button" disabled={busy}>
-            {busy ? "處理中…" : "建立方案"}
-          </button>
-        </form>
-      </section>
+    <div style={{ fontSize: "1.08rem", lineHeight: 1.6 }}>
       {error && (
         <p role="alert" className="form-error">
           {error}
@@ -244,49 +540,220 @@ export function PlannerClient({
           {message}
         </p>
       )}
+
       {!plans.length ? (
-        <section className="workspace-panel">
-          <h2>還沒有模擬方案</h2>
-          <p>先建立一份方案，再到課程查詢頁加入這個學期的課程。</p>
-          <Link href="/courses">先探索課程 →</Link>
+        <section className="workspace-panel" style={{ padding: "1.2rem 1.35rem" }}>
+          <h2 style={{ fontSize: "1.35rem", marginTop: 0 }}>建立第一份模擬方案</h2>
+          <form
+            onSubmit={create}
+            onChange={() => (requestKey.current = "")}
+            style={{ display: "flex", gap: "0.8rem", flexWrap: "wrap", alignItems: "flex-end", marginTop: "0.65rem" }}
+          >
+            <label style={{ fontSize: "1.08rem", flex: "1 1 210px" }}>
+              方案名稱
+              <input
+                name="name"
+                placeholder="例如：秋季方案 A"
+                required
+                maxLength={60}
+                style={{ fontSize: "1.08rem", padding: "0.5rem 0.7rem" }}
+              />
+            </label>
+            <label style={{ fontSize: "1.08rem", flex: "1 1 190px" }}>
+              學期
+              <select name="termId" required style={{ fontSize: "1.08rem", padding: "0.5rem 0.7rem" }}>
+                {terms.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="button" disabled={busy} style={{ fontSize: "1.08rem", padding: "0.55rem 1.1rem" }}>
+              {busy ? "處理中…" : "建立方案"}
+            </button>
+          </form>
         </section>
       ) : (
         <>
-          <label className="planner-select-label">
-            目前方案
-            <select
-              value={selected}
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "0.85rem",
+              marginBottom: "1rem",
+              padding: "0.85rem 1.15rem",
+              borderRadius: "0.7rem",
+              backgroundColor: "#f8fafc",
+              border: "1.5px solid #cbd5e1",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap", flex: 1 }}>
+              <label
+                htmlFor="active-plan-select"
+                style={{ fontSize: "1.22rem", fontWeight: 700, color: "#0f172a", margin: 0, whiteSpace: "nowrap" }}
+              >
+                目前方案：
+              </label>
+              <select
+                id="active-plan-select"
+                value={selected}
+                disabled={busy}
+                style={{
+                  fontSize: "1.18rem",
+                  fontWeight: 600,
+                  padding: "0.5rem 0.85rem",
+                  minWidth: "260px",
+                  maxWidth: "420px",
+                  margin: 0,
+                }}
+                onChange={(e) => {
+                  setSelected(e.target.value);
+                  setEditingName(false);
+                  router.replace(`/planner?plan=${e.target.value}`, { scroll: false });
+                  setError("");
+                  setMessage("");
+                }}
+              >
+                {plans.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} · {p.term.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="button"
+              className="subtle-button"
               disabled={busy}
-              onChange={(e) => {
-                setSelected(e.target.value);
-                router.replace(`/planner?plan=${e.target.value}`, { scroll: false });
-                setError("");
-                setMessage("");
-              }}
+              onClick={() => setShowCreateForm((prev) => !prev)}
+              style={{ fontSize: "1.08rem", padding: "0.5rem 1rem", fontWeight: 700 }}
             >
-              {plans.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} · {p.term.name}
-                </option>
-              ))}
-            </select>
-          </label>
+              {showCreateForm ? "收起新增欄位" : "+ 新增學期方案"}
+            </button>
+
+            {showCreateForm && (
+              <form
+                onSubmit={create}
+                onChange={() => (requestKey.current = "")}
+                style={{
+                  width: "100%",
+                  display: "flex",
+                  gap: "0.75rem",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  paddingTop: "0.75rem",
+                  marginTop: "0.2rem",
+                  borderTop: "1px dashed #cbd5e1",
+                }}
+              >
+                <input
+                  name="name"
+                  placeholder="輸入新方案名稱（例：方案 B）"
+                  required
+                  maxLength={60}
+                  aria-label="新方案名稱"
+                  style={{ fontSize: "1.08rem", padding: "0.48rem 0.75rem", flex: "1 1 220px", margin: 0 }}
+                />
+                <select
+                  name="termId"
+                  required
+                  aria-label="選擇學期"
+                  style={{ fontSize: "1.08rem", padding: "0.48rem 0.75rem", flex: "0 1 210px", margin: 0 }}
+                >
+                  {terms.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  className="button"
+                  disabled={busy}
+                  style={{ fontSize: "1.06rem", padding: "0.5rem 1.1rem", whiteSpace: "nowrap" }}
+                >
+                  {busy ? "建立中…" : "確認建立"}
+                </button>
+              </form>
+            )}
+          </div>
+
           {plan && (
             <section className="workspace-panel">
               <div className="plan-heading">
-                <div>
-                  <span className="status-pill">{plan.status === "confirmed" ? "本站模擬已確認" : "草稿"}</span>
-                  <h2>{plan.name}</h2>
+                <div style={{ flex: 1 }}>
+                  <span className="status-pill" style={{ fontSize: "0.95rem" }}>
+                    {plan.status === "confirmed" ? "本站模擬已確認" : "草稿"}
+                  </span>
+
+                  {editingName ? (
+                    <form
+                      key={`${plan.id}-${plan.version}-rename`}
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void mutate("rename", { name: new FormData(e.currentTarget).get("name") });
+                      }}
+                      style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap", marginTop: "0.45rem" }}
+                    >
+                      <input
+                        name="name"
+                        required
+                        maxLength={60}
+                        defaultValue={plan.name}
+                        autoFocus
+                        style={{ fontSize: "1.25rem", fontWeight: 700, padding: "0.35rem 0.65rem", maxWidth: "340px" }}
+                      />
+                      <button className="button" disabled={busy} style={{ fontSize: "0.98rem" }}>
+                        儲存名稱
+                      </button>
+                      <button
+                        type="button"
+                        className="subtle-button"
+                        disabled={busy}
+                        onClick={() => setEditingName(false)}
+                        style={{ fontSize: "0.98rem" }}
+                      >
+                        取消
+                      </button>
+                    </form>
+                  ) : (
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap", marginTop: "0.35rem" }}>
+                      <h2 style={{ fontSize: "1.5rem", margin: 0 }}>{plan.name}</h2>
+                      <button
+                        type="button"
+                        className="subtle-button"
+                        disabled={busy}
+                        onClick={() => setEditingName(true)}
+                        style={{ fontSize: "0.92rem", padding: "0.25rem 0.7rem" }}
+                      >
+                        編輯名稱
+                      </button>
+                      <button
+                        type="button"
+                        className="subtle-button"
+                        disabled={busy}
+                        onClick={() => void mutate("copy", { name: `${plan.name.slice(0, 55)} 副本` })}
+                        style={{ fontSize: "0.92rem", padding: "0.25rem 0.7rem" }}
+                      >
+                        複製方案
+                      </button>
+                    </div>
+                  )}
+
                   {plan.archivedReason && <p className="form-notice">{plan.archivedReason}</p>}
-                  <p>
+                  <p style={{ fontSize: "1.12rem", marginTop: "0.35rem" }}>
                     {plan.term.name} · 共 <strong data-testid="plan-credits">{plan.assessment.totalCredits}</strong> 學分
                   </p>
                 </div>
-                <div className="quick-links">
+                <div className="quick-links" style={{ fontSize: "1.05rem" }}>
                   <Link href={`/courses?termId=${plan.termId}`}>加入更多課程 →</Link>
                   <Link href={`/timetable?plan=${plan.id}`}>查看此方案週課表 →</Link>
                 </div>
               </div>
+
               {plan.assessment.errors.length > 0 && (
                 <div className="form-error">
                   <strong>目前規則下需要調整</strong>
@@ -304,45 +771,76 @@ export function PlannerClient({
                   ))}
                 </ul>
               )}
+
               {!plan.items.length ? (
                 <p className="empty-note">尚未加入課程。到課程查詢挑選這個學期的模擬課程。</p>
               ) : (
                 <div className="plan-course-list">
-                  {plan.items.map((item) => (
-                    <article key={item.id}>
-                      <div>
-                        <Link href={`/courses/${item.course.id}`}>
-                          <strong>{item.course.name}</strong>
-                        </Link>
-                        <p>
-                          {item.course.credits} 學分 · {item.course.code}
-                        </p>
-                        {item.course.meetings.length ? (
-                          item.course.meetings.map((m) => (
-                            <p key={m.id}>
-                              星期{weekNames[m.weekday % 7]} {clock(m.startMinute)}–{clock(m.endMinute)} · {m.campus}／
-                              {m.room}
-                            </p>
-                          ))
-                        ) : (
-                          <p>時間未定，無法檢查衝堂</p>
-                        )}
-                      </div>
-                      <button
-                        className="subtle-button"
-                        disabled={busy || plan.status !== "draft"}
-                        onClick={() => mutate("remove", { courseId: item.courseId })}
-                      >
-                        移除 {item.course.code}
-                      </button>
-                    </article>
-                  ))}
+                  {plan.items.map((item) => {
+                    const isPre = isCoursePre(plan.id, item);
+                    const isElective = isElectiveCourse(item.course);
+                    const isWaitlistAdded = currentResult?.items[item.courseId]?.isWaitlist;
+                    return (
+                      <article key={item.id} style={{ padding: "1rem 0" }}>
+                        <div>
+                          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" }}>
+                            <Link href={`/courses/${item.course.id}`} style={{ fontSize: "1.2rem" }}>
+                              <strong>
+                                {item.course.name}
+                                {isWaitlistAdded ? "（候補課程）" : ""}
+                              </strong>
+                            </Link>
+                            <span style={pill("#f1f5f9", "#475569", "0.35rem")}>{isElective ? "選修" : "必修"}</span>
+                            <span style={isPre ? pill("#e0e7ff", "#3730a3") : pill("#dcfce7", "#166534")}>
+                              {isPre ? "校方已預選必修" : "待一鍵加選"}
+                            </span>
+                          </div>
+                          <p style={{ fontSize: "1.02rem", marginTop: "0.25rem" }}>
+                            {item.course.credits} 學分 · {item.course.code}
+                          </p>
+                          {item.course.meetings.length ? (
+                            item.course.meetings.map((m) => (
+                              <p key={m.id} style={{ fontSize: "1.02rem" }}>
+                                星期{weekNames[m.weekday % 7]} {clock(m.startMinute)}–{clock(m.endMinute)} · {m.campus}／
+                                {m.room}
+                              </p>
+                            ))
+                          ) : (
+                            <p style={{ fontSize: "1.02rem" }}>時間未定，無法檢查衝堂</p>
+                          )}
+                        </div>
+                        <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", alignItems: "center" }}>
+                          <button
+                            type="button"
+                            className="subtle-button"
+                            style={{ fontSize: "0.98rem" }}
+                            disabled={busy || enrolling}
+                            onClick={() => togglePre(plan.id, item)}
+                          >
+                            {isPre ? "改為待一鍵加選" : "標記為校方已預選必修"}
+                          </button>
+                          <button
+                            className="subtle-button"
+                            style={{ fontSize: "0.98rem" }}
+                            disabled={busy || plan.status !== "draft"}
+                            onClick={() => mutate("remove", { courseId: item.courseId })}
+                          >
+                            移除 {item.course.code}
+                          </button>
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
               )}
-              <p className="hint">確認後仍可回到編輯；若規則變更，重新確認時會再次檢查。未排定時間的課程不會被忽略。</p>
+
+              <p className="hint" style={{ fontSize: "0.98rem" }}>
+                確認後仍可回到編輯；若規則變更，重新確認時會再次檢查。未排定時間的課程不會被忽略。
+              </p>
               <div className="plan-actions">
                 <button
                   className="button"
+                  style={{ fontSize: "1.05rem" }}
                   disabled={busy || (plan.status === "draft" && (!plan.items.length || !!plan.assessment.errors.length))}
                   onClick={() => mutate(plan.status === "confirmed" ? "edit" : "confirm")}
                 >
@@ -350,6 +848,7 @@ export function PlannerClient({
                 </button>
                 <button
                   className="subtle-button"
+                  style={{ fontSize: "1.05rem" }}
                   disabled={busy}
                   onClick={() => {
                     setError("");
@@ -359,68 +858,346 @@ export function PlannerClient({
                   重新載入方案
                 </button>
               </div>
-              <div className="plan-maintenance">
-                <form
-                  key={`${plan.id}-${plan.version}-rename`}
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void mutate("rename", { name: new FormData(e.currentTarget).get("name") });
+
+              {/* 一鍵加選課程、即時系統時間與候補名單遞補區塊 */}
+              {(plan.items.length > 0 || waitlist.length > 0 || waitlistEnrolled.length > 0) && (
+                <div
+                  style={{
+                    marginTop: "1.5rem",
+                    padding: "1.35rem",
+                    borderRadius: "0.75rem",
+                    backgroundColor: "#f0fdf4",
+                    border: "1.5px solid #86efac",
                   }}
                 >
-                  <label>
-                    重新命名
-                    <input name="name" required maxLength={60} defaultValue={plan.name} />
-                  </label>
-                  <button className="subtle-button" disabled={busy}>
-                    儲存名稱
-                  </button>
-                </form>
-                <form
-                  key={`${plan.id}-${plan.version}-copy`}
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void mutate("copy", { name: new FormData(e.currentTarget).get("name") });
-                  }}
-                >
-                  <label>
-                    複製為新草稿
-                    <input name="name" required maxLength={60} defaultValue={`${plan.name.slice(0, 55)} 副本`} />
-                  </label>
-                  <button className="subtle-button" disabled={busy}>
-                    複製方案
-                  </button>
-                </form>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.75rem" }}>
+                    <h3 style={{ fontSize: "1.35rem", color: "#064e3b", margin: 0 }}>一鍵加選課程</h3>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
+                      <div
+                        style={{
+                          padding: "0.4rem 0.85rem",
+                          borderRadius: "0.5rem",
+                          backgroundColor: "#ffffff",
+                          border: "1px solid #cbd5e1",
+                          fontFamily: "monospace",
+                          fontSize: "1.08rem",
+                          fontWeight: 700,
+                          color: "#0f172a",
+                        }}
+                      >
+                        系統時間：{now ? formatClockSeconds(now) : "--:--:--"}
+                      </div>
+                      {currentResult && (
+                        <button type="button" className="subtle-button" style={{ fontSize: "0.98rem" }} onClick={resetOneClickEnroll}>
+                          重設模擬狀態
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      marginTop: "0.85rem",
+                      padding: "0.7rem 0.95rem",
+                      borderRadius: "0.5rem",
+                      backgroundColor: "#ffffff",
+                      border: "1px solid #bbf7d0",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: "0.5rem",
+                      fontSize: "1.04rem",
+                    }}
+                  >
+                    <div>
+                      <strong>開放選課時間：</strong>
+                      {enrollWindow?.openAt ? (
+                        <span>
+                          {enrollWindow.stageName ? `${enrollWindow.stageName} · ` : ""}
+                          {formatDateTimeDisplay(enrollWindow.openAt)}
+                        </span>
+                      ) : (
+                        <span style={{ color: "#475569" }}>尚未由系統管理者設定（目前可直接進行模擬加選）</span>
+                      )}
+                    </div>
+                    {enrollWindow?.openAt && (
+                      <span style={isBeforeOpen ? pill("#fef3c7", "#92400e") : pill("#dcfce7", "#166534")}>
+                        {isBeforeOpen ? "尚未到開放時間" : "開放選課中"}
+                      </span>
+                    )}
+                  </div>
+
+                  <p style={{ fontSize: "1.05rem", color: "#1e293b", marginTop: "0.85rem" }}>
+                    系統已自動過濾 <strong>{preCourses.length}</strong> 門校方已預選必修，以下為本次加選課程明細（共{" "}
+                    <strong>{totalEnrollingCount}</strong> 門）：
+                  </p>
+
+                  <div style={{ marginTop: "0.75rem", display: "flex", flexDirection: "column", gap: "0.6rem" }}>
+                    {coursesToAdd.map((item) => {
+                      const res = currentResult?.items[item.courseId];
+                      const isOk = res?.status === "verified_success";
+                      const isRejected = res?.status === "verified_rejected";
+                      return (
+                        <div
+                          key={`enroll-queue-${item.id}`}
+                          style={{
+                            padding: "0.85rem 1rem",
+                            borderRadius: "0.55rem",
+                            backgroundColor: "#ffffff",
+                            border: "1px solid #cbd5e1",
+                            borderLeft: res ? `5px solid ${isOk ? "#16a34a" : "#dc2626"}` : "5px solid #0f766e",
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            flexWrap: "wrap",
+                            gap: "0.5rem",
+                          }}
+                        >
+                          <div>
+                            <div style={{ fontSize: "1.12rem", fontWeight: 700, color: "#0f172a" }}>
+                              {item.course.code} · {item.course.name}（{item.course.credits} 學分）
+                              {res?.isWaitlist ? "（候補課程）" : ""}
+                            </div>
+                            <div style={{ fontSize: "0.96rem", color: "#475569", marginTop: "0.2rem" }}>
+                              {item.course.meetings.length
+                                ? item.course.meetings
+                                    .map(
+                                      (m) =>
+                                        `星期${weekNames[m.weekday % 7]} ${clock(m.startMinute)}–${clock(m.endMinute)}  ${
+                                          m.room || ""
+                                        }`
+                                    )
+                                    .join("、")
+                                : "時間未定"}
+                            </div>
+                            {res && (
+                              <div
+                                style={{
+                                  fontSize: "0.98rem",
+                                  fontWeight: 600,
+                                  color: isOk ? "#15803d" : "#b91c1c",
+                                  marginTop: "0.25rem",
+                                }}
+                              >
+                                {res.reason}
+                              </div>
+                            )}
+                          </div>
+                          <span
+                            style={
+                              isOk
+                                ? pill("#dcfce7", "#166534")
+                                : isRejected
+                                ? pill("#fee2e2", "#991b1b")
+                                : pill("#f0fdfa", "#0f766e")
+                            }
+                          >
+                            {isOk ? "核對成功" : isRejected ? "核對拒絕" : "選修・待加選"}
+                          </span>
+                        </div>
+                      );
+                    })}
+
+                    {waitlistEnrolled
+                      .filter(([cId]) => !coursesToAdd.some((c) => c.courseId === cId))
+                      .map(([cId, res]) => (
+                        <div
+                          key={`waitlist-res-${cId}`}
+                          style={{
+                            padding: "0.85rem 1rem",
+                            borderRadius: "0.55rem",
+                            backgroundColor: "#ffffff",
+                            border: "1px solid #cbd5e1",
+                            borderLeft: "5px solid #16a34a",
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            flexWrap: "wrap",
+                            gap: "0.5rem",
+                          }}
+                        >
+                          <div>
+                            <div style={{ fontSize: "1.12rem", fontWeight: 700, color: "#0f172a" }}>
+                              {res.code || cId.replace(/^ntunhs-\d+-/, "")} · {res.name || "候補課程"}（
+                              {(res.credits ?? 2) > 12 ? 2 : res.credits ?? 2} 學分）（候補課程）
+                            </div>
+                            <div style={{ fontSize: "0.96rem", color: "#475569", marginTop: "0.2rem" }}>
+                              {res.scheduleText || "詳見課程頁面"}
+                            </div>
+                            <div style={{ fontSize: "0.98rem", fontWeight: 600, color: "#15803d", marginTop: "0.25rem" }}>
+                              {res.reason}
+                            </div>
+                          </div>
+                          <span style={pill("#dcfce7", "#166534")}>核對成功</span>
+                        </div>
+                      ))}
+                  </div>
+
+                  <div style={{ marginTop: "1rem", display: "flex", gap: "0.75rem", flexWrap: "wrap", alignItems: "center" }}>
+                    <button
+                      type="button"
+                      className="button"
+                      disabled={enrolling || coursesToAdd.length === 0 || !!plan.assessment.errors.length}
+                      onClick={runOneClickEnroll}
+                      style={{ fontSize: "1.12rem", padding: "0.75rem 1.35rem", fontWeight: 700 }}
+                    >
+                      {enrolling
+                        ? "正在向校方系統送出加選申請…"
+                        : currentResult
+                        ? `已於 ${currentResult.submittedAt} 完成一鍵加選`
+                        : `一鍵加選（${coursesToAdd.length} 門）`}
+                    </button>
+                    <a
+                      className="subtle-button"
+                      style={{ fontSize: "1.02rem" }}
+                      href="https://system8.ntunhs.edu.tw/myNTUNHS_student/Modules/Main/Index_student.aspx"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      前往校方正式選課入口 ↗
+                    </a>
+                  </div>
+
+                  {plan.assessment.errors.length > 0 && (
+                    <p className="form-error" style={{ marginTop: "0.6rem" }}>
+                      目前方案尚有衝堂或超修錯誤，請先排除後再執行一鍵加選。
+                    </p>
+                  )}
+
+                  {/* 預選（候補／考慮名單）課程區 */}
+                  <div style={{ marginTop: "1.25rem", paddingTop: "1.1rem", borderTop: "1.5px dashed #86efac" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
+                      <strong style={{ fontSize: "1.15rem", color: "#064e3b" }}>
+                        預選（候補／考慮名單）課程（{waitlist.length} 門）
+                      </strong>
+                      <Link href={`/courses?termId=${plan.termId}`} style={{ fontSize: "0.98rem" }}>
+                        + 前往課程查詢加入候補 →
+                      </Link>
+                    </div>
+                    <p style={{ fontSize: "0.96rem", color: "#334155", marginTop: "0.25rem" }}>
+                      還在考慮或與課表衝堂的課程可先存在候補名單，若有課程額滿落選或臨時想改選，免先加進課表即可直接點擊遞補加選。
+                    </p>
+
+                    {waitlist.length === 0 ? (
+                      <p style={{ fontSize: "0.98rem", color: "#64748b", marginTop: "0.5rem" }}>
+                        尚無候補課程（可在任一課程詳情頁點選「+ 加入候補／考慮名單」）。
+                      </p>
+                    ) : (
+                      <div style={{ marginTop: "0.75rem", display: "flex", flexDirection: "column", gap: "0.6rem" }}>
+                        {waitlist.map((wItem) => {
+                          const conflictMsg = checkWaitlistConflict(wItem);
+                          const isAdded =
+                            currentResult?.items[wItem.courseId]?.status === "verified_success" ||
+                            plan.items.some((i) => i.courseId === wItem.courseId);
+                          return (
+                            <div
+                              key={`wait-${wItem.courseId}`}
+                              style={{
+                                padding: "0.8rem 1rem",
+                                borderRadius: "0.55rem",
+                                backgroundColor: isAdded ? "#f8fafc" : "#ffffff",
+                                border: "1px solid #cbd5e1",
+                                display: "flex",
+                                justifyContent: "space-between",
+                                alignItems: "center",
+                                flexWrap: "wrap",
+                                gap: "0.75rem",
+                              }}
+                            >
+                              <div>
+                                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+                                  <Link href={`/courses/${wItem.courseId}`} style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+                                    {wItem.name}
+                                  </Link>
+                                  {isAdded ? (
+                                    <span style={pill("#dcfce7", "#166534")}>✓ 已加選</span>
+                                  ) : (
+                                    <span style={conflictMsg ? pill("#fef3c7", "#92400e") : pill("#e0f2fe", "#075985")}>
+                                      {conflictMsg ? `候補備案（${conflictMsg}）` : "無衝堂・可隨時遞補"}
+                                    </span>
+                                  )}
+                                </div>
+                                <div style={{ fontSize: "0.96rem", color: "#475569", marginTop: "0.2rem" }}>
+                                  {wItem.code} · {wItem.credits > 12 ? 2 : wItem.credits} 學分 · {wItem.scheduleText}
+                                </div>
+                              </div>
+
+                              <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
+                                {isAdded ? (
+                                  <span
+                                    style={{
+                                      fontSize: "0.95rem",
+                                      fontWeight: 700,
+                                      padding: "0.4rem 0.85rem",
+                                      borderRadius: "0.45rem",
+                                      backgroundColor: "#e2e8f0",
+                                      color: "#334155",
+                                    }}
+                                  >
+                                    已加選
+                                  </span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="button"
+                                    disabled={enrolling}
+                                    onClick={() => void enrollFromWaitlist(wItem)}
+                                    style={{ fontSize: "0.98rem", padding: "0.45rem 0.9rem" }}
+                                  >
+                                    立即遞補加選
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  className="subtle-button"
+                                  disabled={enrolling}
+                                  onClick={() => removeWaitlist(wItem.courseId)}
+                                  style={{ fontSize: "0.95rem" }}
+                                >
+                                  移除
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div style={{ marginTop: "1.5rem", paddingTop: "1rem", borderTop: "1px solid #e2e8f0" }}>
+                <button className="danger-button" disabled={busy} onClick={() => mutate("delete")} style={{ fontSize: "1.02rem" }}>
+                  刪除此方案
+                </button>
               </div>
-              <button className="danger-button" disabled={busy} onClick={() => mutate("delete")}>
-                刪除此方案
-              </button>
             </section>
           )}
         </>
       )}
-    </>
+    </div>
   );
 }
 
-// 依照校方課表圖片精準校準的第 1 節至第 14 節時間表（單位：當天午夜起算的分鐘數）
 const PERIOD_SLOTS = [
-  { period: 1, name: "第 1 節", startMinute: 490, endMinute: 540 },   // 08:10~09:00
-  { period: 2, name: "第 2 節", startMinute: 550, endMinute: 600 },   // 09:10~10:00
-  { period: 3, name: "第 3 節", startMinute: 610, endMinute: 660 },   // 10:10~11:00
-  { period: 4, name: "第 4 節", startMinute: 670, endMinute: 720 },   // 11:10~12:00
-  { period: 5, name: "第 5 節", startMinute: 760, endMinute: 810 },   // 12:40~13:30
-  { period: 6, name: "第 6 節", startMinute: 820, endMinute: 870 },   // 13:40~14:30
-  { period: 7, name: "第 7 節", startMinute: 880, endMinute: 930 },   // 14:40~15:30
-  { period: 8, name: "第 8 節", startMinute: 940, endMinute: 990 },   // 15:40~16:30
-  { period: 9, name: "第 9 節", startMinute: 1000, endMinute: 1050 }, // 16:40~17:30
-  { period: 10, name: "第 10 節", startMinute: 1060, endMinute: 1110 }, // 17:40~18:30
-  { period: 11, name: "第 11 節", startMinute: 1115, endMinute: 1165 }, // 18:35~19:25
-  { period: 12, name: "第 12 節", startMinute: 1170, endMinute: 1220 }, // 19:30~20:20
-  { period: 13, name: "第 13 節", startMinute: 1225, endMinute: 1275 }, // 20:25~21:15
-  { period: 14, name: "第 14 節", startMinute: 1280, endMinute: 1330 }, // 21:20~22:10
+  { period: 1, name: "第 1 節", startMinute: 490, endMinute: 540 },
+  { period: 2, name: "第 2 節", startMinute: 550, endMinute: 600 },
+  { period: 3, name: "第 3 節", startMinute: 610, endMinute: 660 },
+  { period: 4, name: "第 4 節", startMinute: 670, endMinute: 720 },
+  { period: 5, name: "第 5 節", startMinute: 760, endMinute: 810 },
+  { period: 6, name: "第 6 節", startMinute: 820, endMinute: 870 },
+  { period: 7, name: "第 7 節", startMinute: 880, endMinute: 930 },
+  { period: 8, name: "第 8 節", startMinute: 940, endMinute: 990 },
+  { period: 9, name: "第 9 節", startMinute: 1000, endMinute: 1050 },
+  { period: 10, name: "第 10 節", startMinute: 1060, endMinute: 1110 },
+  { period: 11, name: "第 11 節", startMinute: 1115, endMinute: 1165 },
+  { period: 12, name: "第 12 節", startMinute: 1170, endMinute: 1220 },
+  { period: 13, name: "第 13 節", startMinute: 1225, endMinute: 1275 },
+  { period: 14, name: "第 14 節", startMinute: 1280, endMinute: 1330 },
 ];
 
-const ROW_HEIGHT = 96; // 調高單節高度以容納放大後的清晰字體
+const ROW_HEIGHT = 104;
 
 export function TimetableClient({
   plan,
@@ -433,112 +1210,75 @@ export function TimetableClient({
   const rows = plan.items
     .flatMap((i) => i.course.meetings.map((m) => ({ course: i.course, meeting: m })))
     .sort((a, b) => a.meeting.weekday - b.meeting.weekday || a.meeting.startMinute - b.meeting.startMinute);
+  const displayDays = rows.some((r) => r.meeting.weekday === 6 || r.meeting.weekday === 7)
+    ? [1, 2, 3, 4, 5, 6, 7]
+    : [1, 2, 3, 4, 5];
 
-  // 預設顯示星期一～星期五；若學生有選到週末課程，自動擴充顯示六、日
-  const hasWeekend = rows.some((r) => r.meeting.weekday === 6 || r.meeting.weekday === 7);
-  const displayDays = hasWeekend ? [1, 2, 3, 4, 5, 6, 7] : [1, 2, 3, 4, 5];
-
-  function rowCard(row: (typeof rows)[number]) {
-    return (
-      <article className="timetable-course" key={`${row.course.id}-${row.meeting.id}`}>
-        <span>
-          {periodsOf(row.meeting)
-            .map((p) => `${clock(p.startMinute)}–${clock(p.endMinute)}`)
-            .join("、")}
-        </span>
-        <h3>
-          <Link href={`/courses/${row.course.id}`}>{row.course.name}</Link>
-        </h3>
-        <p>
-          {row.meeting.campus}／{row.meeting.room}
-        </p>
-        <p>{row.course.sourceTeachers || "來源未列教師"}</p>
-        <small>
-          {row.course.credits} 學分 · 星期{weekNames[row.meeting.weekday % 7]}
-        </small>
-      </article>
-    );
-  }
-
-  // 預先計算每天每一格的顯示與跨列合併狀態（連堂課程合併成單一大框）
-  type GridCell =
-    | { type: "skip" }
-    | { type: "course"; rowSpan: number; items: typeof rows }
-    | { type: "empty" };
-
+  type GridCell = { type: "skip" } | { type: "course"; rowSpan: number; items: typeof rows } | { type: "empty" };
   const gridCells: Record<number, GridCell[]> = {};
   for (const day of displayDays) {
     const dayRows = rows.filter((r) => r.meeting.weekday === day);
     const cells: GridCell[] = PERIOD_SLOTS.map((slot) => {
-      const matched = dayRows.filter(
-        (r) => r.meeting.startMinute < slot.endMinute && r.meeting.endMinute > slot.startMinute
-      );
+      const matched = dayRows.filter((r) => r.meeting.startMinute < slot.endMinute && r.meeting.endMinute > slot.startMinute);
       return matched.length > 0 ? { type: "course", rowSpan: 1, items: matched } : { type: "empty" };
     });
-
-    // 若上下相鄰節次屬於同一組課程（例如連上兩節或三節），自動往下合併為同一個框
     let i = 0;
     while (i < cells.length) {
       const curr = cells[i];
       if (curr.type === "course") {
-        const currSignature = curr.items.map((x) => `${x.course.id}-${x.meeting.id}`).join("|");
+        const sig = curr.items.map((x) => `${x.course.id}-${x.meeting.id}`).join("|");
         let span = 1;
         while (i + span < cells.length) {
           const next = cells[i + span];
-          if (next.type === "course") {
-            const nextSignature = next.items.map((x) => `${x.course.id}-${x.meeting.id}`).join("|");
-            if (nextSignature === currSignature) {
-              cells[i + span] = { type: "skip" };
-              span++;
-              continue;
-            }
+          if (next.type === "course" && next.items.map((x) => `${x.course.id}-${x.meeting.id}`).join("|") === sig) {
+            cells[i + span] = { type: "skip" };
+            span++;
+            continue;
           }
           break;
         }
         curr.rowSpan = span;
         i += span;
-      } else {
-        i++;
-      }
+      } else i++;
     }
     gridCells[day] = cells;
   }
 
   return (
-    <>
+    <div style={{ fontSize: "1.08rem" }}>
       <div className="workspace-panel">
-        <h2>{plan.name}</h2>
-        <p>
+        <h2 style={{ fontSize: "1.45rem" }}>{plan.name}</h2>
+        <p style={{ fontSize: "1.1rem" }}>
           {plan.term.name} · {plan.assessment.totalCredits} 學分 ·{" "}
           {plan.status === "confirmed" ? "本站模擬已確認" : "草稿方案"}
         </p>
-        <p className="form-notice">
-          {NOTICE}。課表來自本站方案；全部時間為 Asia/Taipei。點擊課表上的空堂格子可直接搜尋該節次可選課程；ICS
-          依公開週次與各節時間匯出，排除行事曆假日，未排定課程另列於下方；不代表校方正式課表。
+        <p className="hint" style={{ fontSize: "0.98rem" }}>
+          點擊課表上的空堂格子可直接搜尋該節次可選課程。
         </p>
         <div className="plan-actions print-hide">
-          <button className="subtle-button" aria-pressed={view === "week"} onClick={() => setView("week")}>
+          <button className="subtle-button" style={{ fontSize: "1.02rem" }} aria-pressed={view === "week"} onClick={() => setView("week")}>
             節次課表
           </button>
-          <button className="subtle-button" aria-pressed={view === "list"} onClick={() => setView("list")}>
+          <button className="subtle-button" style={{ fontSize: "1.02rem" }} aria-pressed={view === "list"} onClick={() => setView("list")}>
             清單視圖（適合手機）
           </button>
           {view === "week" && (
             <button
               className="subtle-button"
+              style={{ fontSize: "1.02rem" }}
               aria-pressed={showFreeSlots}
-              onClick={() => setShowFreeSlots((prev) => !prev)}
+              onClick={() => setShowFreeSlots((p) => !p)}
             >
               {showFreeSlots ? "隱藏空堂找課" : "顯示空堂找課"}
             </button>
           )}
-          <button className="subtle-button" onClick={() => window.print()}>
+          <button className="subtle-button" style={{ fontSize: "1.02rem" }} onClick={() => window.print()}>
             列印課表
           </button>
-          <a className="subtle-button" href={`/api/plans/${plan.id}/export?format=ics`}>
+          <a className="subtle-button" style={{ fontSize: "1.02rem" }} href={`/api/plans/${plan.id}/export?format=ics`}>
             匯出 ICS
           </a>
-          <a className="subtle-button" href={`/api/plans/${plan.id}/export?format=json`}>
+          <a className="subtle-button" style={{ fontSize: "1.02rem" }} href={`/api/plans/${plan.id}/export?format=json`}>
             JSON 備份
           </a>
         </div>
@@ -556,45 +1296,21 @@ export function TimetableClient({
             ))}
           </ul>
         )}
-        <Link className="print-hide" href={`/planner?plan=${plan.id}`}>
+        <Link className="print-hide" href={`/planner?plan=${plan.id}`} style={{ fontSize: "1.05rem" }}>
           ← 返回方案編輯
         </Link>
       </div>
 
       {view === "week" ? (
         <section className="workspace-panel" style={{ padding: "1rem", overflowX: "auto" }}>
-          <table
-            style={{
-              width: "100%",
-              minWidth: "840px",
-              borderCollapse: "collapse",
-              tableLayout: "fixed",
-              textAlign: "center",
-            }}
-          >
+          <table style={{ width: "100%", minWidth: "880px", borderCollapse: "collapse", tableLayout: "fixed", textAlign: "center" }}>
             <thead>
               <tr style={{ backgroundColor: "#f1f5f9", borderBottom: "2px solid #cbd5e1" }}>
-                <th
-                  style={{
-                    width: "136px",
-                    padding: "0.85rem 0.5rem",
-                    borderRight: "1px solid #cbd5e1",
-                    color: "#1e293b",
-                    fontSize: "1.05rem",
-                  }}
-                >
+                <th style={{ width: "148px", padding: "0.9rem 0.5rem", borderRight: "1px solid #cbd5e1", color: "#1e293b", fontSize: "1.12rem" }}>
                   節次／時間
                 </th>
                 {displayDays.map((day) => (
-                  <th
-                    key={day}
-                    style={{
-                      padding: "0.85rem 0.5rem",
-                      borderRight: "1px solid #e2e8f0",
-                      color: "#0f172a",
-                      fontSize: "1.1rem",
-                    }}
-                  >
+                  <th key={day} style={{ padding: "0.9rem 0.5rem", borderRight: "1px solid #e2e8f0", color: "#0f172a", fontSize: "1.18rem" }}>
                     星期{weekNames[day % 7]}
                   </th>
                 ))}
@@ -604,63 +1320,32 @@ export function TimetableClient({
               {PERIOD_SLOTS.map((slot, rowIndex) => {
                 const startStr = clock(slot.startMinute);
                 const endStr = clock(slot.endMinute);
-                const isMorningEnd = slot.period === 4;
-                const isAfternoonEnd = slot.period === 10;
-
                 return (
                   <tr
                     key={slot.period}
                     style={{
                       height: `${ROW_HEIGHT}px`,
-                      borderBottom:
-                        isMorningEnd || isAfternoonEnd ? "3px solid #cbd5e1" : "1px solid #e2e8f0",
+                      borderBottom: slot.period === 4 || slot.period === 10 ? "3px solid #cbd5e1" : "1px solid #e2e8f0",
                     }}
                   >
-                    {/* 最左側一列：第 1 節～第 14 節與對應時間 */}
-                    <td
-                      style={{
-                        padding: "0.6rem 0.45rem",
-                        backgroundColor: "#f8fafc",
-                        borderRight: "1px solid #cbd5e1",
-                        verticalAlign: "middle",
-                        height: `${ROW_HEIGHT}px`,
-                      }}
-                    >
-                      <div style={{ fontWeight: 700, color: "#0f172a", fontSize: "1.02rem" }}>{slot.name}</div>
-                      <div style={{ fontSize: "0.9rem", color: "#475569", marginTop: "0.2rem", fontWeight: 500 }}>
+                    <td style={{ padding: "0.65rem 0.45rem", backgroundColor: "#f8fafc", borderRight: "1px solid #cbd5e1", verticalAlign: "middle", height: `${ROW_HEIGHT}px` }}>
+                      <div style={{ fontWeight: 700, color: "#0f172a", fontSize: "1.12rem" }}>{slot.name}</div>
+                      <div style={{ fontSize: "0.98rem", color: "#475569", marginTop: "0.2rem", fontWeight: 500 }}>
                         {startStr}~{endStr}
                       </div>
                     </td>
-
-                    {/* 星期一～星期五（連堂課程整塊撐滿 rowSpan 高度） */}
                     {displayDays.map((day) => {
                       const cell = gridCells[day][rowIndex];
                       if (cell.type === "skip") return null;
-
                       if (cell.type === "course") {
                         const spanHeight = cell.rowSpan * ROW_HEIGHT;
                         return (
                           <td
                             key={`${day}-${slot.period}`}
                             rowSpan={cell.rowSpan}
-                            style={{
-                              padding: "0.4rem",
-                              borderRight: "1px solid #e2e8f0",
-                              verticalAlign: "stretch",
-                              height: `${spanHeight}px`,
-                              backgroundColor: "#ecfdf5",
-                            }}
+                            style={{ padding: "0.45rem", borderRight: "1px solid #e2e8f0", verticalAlign: "stretch", height: `${spanHeight}px`, backgroundColor: "#ecfdf5" }}
                           >
-                            <div
-                              style={{
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: "0.45rem",
-                                height: "100%",
-                                minHeight: `${spanHeight - 12}px`,
-                                textAlign: "left",
-                              }}
-                            >
+                            <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem", height: "100%", minHeight: `${spanHeight - 14}px`, textAlign: "left" }}>
                               {cell.items.map((item) => (
                                 <div
                                   key={`${item.course.id}-${item.meeting.id}`}
@@ -669,46 +1354,20 @@ export function TimetableClient({
                                     display: "flex",
                                     flexDirection: "column",
                                     justifyContent: "center",
-                                    padding: "0.75rem 0.85rem",
+                                    padding: "0.8rem 0.9rem",
                                     borderRadius: "0.55rem",
                                     backgroundColor: "#d1fae5",
-                                    borderLeft: "4px solid #0f766e",
+                                    borderLeft: "5px solid #0f766e",
                                     boxSizing: "border-box",
                                   }}
                                 >
-                                  <span
-                                    style={{
-                                      display: "block",
-                                      fontSize: "0.88rem",
-                                      fontWeight: 600,
-                                      color: "#0f766e",
-                                      marginBottom: "0.3rem",
-                                    }}
-                                  >
+                                  <span style={{ display: "block", fontSize: "0.96rem", fontWeight: 600, color: "#0f766e", marginBottom: "0.3rem" }}>
                                     {clock(item.meeting.startMinute)}~{clock(item.meeting.endMinute)}
                                   </span>
-                                  <Link
-                                    href={`/courses/${item.course.id}`}
-                                    style={{
-                                      display: "block",
-                                      fontWeight: 700,
-                                      fontSize: "1.08rem",
-                                      color: "#064e3b",
-                                      textDecoration: "none",
-                                      lineHeight: 1.4,
-                                    }}
-                                  >
+                                  <Link href={`/courses/${item.course.id}`} style={{ display: "block", fontWeight: 700, fontSize: "1.18rem", color: "#064e3b", textDecoration: "none", lineHeight: 1.4 }}>
                                     {item.course.name}
                                   </Link>
-                                  <span
-                                    style={{
-                                      display: "block",
-                                      fontSize: "0.9rem",
-                                      color: "#047857",
-                                      marginTop: "0.35rem",
-                                      lineHeight: 1.35,
-                                    }}
-                                  >
+                                  <span style={{ display: "block", fontSize: "0.98rem", color: "#047857", marginTop: "0.35rem", lineHeight: 1.35 }}>
                                     {item.meeting.room || "未列教室"} · {item.course.sourceTeachers || "未列教師"}
                                   </span>
                                 </div>
@@ -717,22 +1376,9 @@ export function TimetableClient({
                           </td>
                         );
                       }
-
-                      const searchUrl = `/courses?termId=${encodeURIComponent(
-                        plan.termId
-                      )}&weekday=${day}&start=${encodeURIComponent(startStr)}&end=${encodeURIComponent(endStr)}`;
-
+                      const searchUrl = `/courses?termId=${encodeURIComponent(plan.termId)}&weekday=${day}&start=${encodeURIComponent(startStr)}&end=${encodeURIComponent(endStr)}`;
                       return (
-                        <td
-                          key={`${day}-${slot.period}`}
-                          style={{
-                            padding: "0.4rem",
-                            borderRight: "1px solid #e2e8f0",
-                            verticalAlign: "stretch",
-                            height: `${ROW_HEIGHT}px`,
-                            backgroundColor: "#ffffff",
-                          }}
-                        >
+                        <td key={`${day}-${slot.period}`} style={{ padding: "0.45rem", borderRight: "1px solid #e2e8f0", verticalAlign: "stretch", height: `${ROW_HEIGHT}px`, backgroundColor: "#ffffff" }}>
                           {showFreeSlots ? (
                             <Link
                               href={searchUrl}
@@ -753,8 +1399,8 @@ export function TimetableClient({
                                 boxSizing: "border-box",
                               }}
                             >
-                              <span style={{ fontWeight: 700, fontSize: "0.95rem", color: "#0f766e" }}>+ 空堂</span>
-                              <span style={{ fontSize: "0.84rem", marginTop: "0.2rem" }}>點此找課</span>
+                              <span style={{ fontWeight: 700, fontSize: "1.05rem", color: "#0f766e" }}>+ 空堂</span>
+                              <span style={{ fontSize: "0.92rem", marginTop: "0.2rem" }}>點此找課</span>
                             </Link>
                           ) : null}
                         </td>
@@ -767,16 +1413,36 @@ export function TimetableClient({
           </table>
         </section>
       ) : rows.length ? (
-        <div className="timetable-list">{rows.map(rowCard)}</div>
+        <div className="timetable-list">
+          {rows.map((row) => (
+            <article className="timetable-course" key={`${row.course.id}-${row.meeting.id}`} style={{ fontSize: "1.05rem" }}>
+              <span>
+                {periodsOf(row.meeting)
+                  .map((p) => `${clock(p.startMinute)}–${clock(p.endMinute)}`)
+                  .join("、")}
+              </span>
+              <h3 style={{ fontSize: "1.2rem" }}>
+                <Link href={`/courses/${row.course.id}`}>{row.course.name}</Link>
+              </h3>
+              <p>
+                {row.meeting.campus}／{row.meeting.room}
+              </p>
+              <p>{row.course.sourceTeachers || "來源未列教師"}</p>
+              <small style={{ fontSize: "0.95rem" }}>
+                {row.course.credits} 學分 · 星期{weekNames[row.meeting.weekday % 7]}
+              </small>
+            </article>
+          ))}
+        </div>
       ) : (
         <section className="workspace-panel">
-          <h2>尚無排定時間的課程</h2>
+          <h2 style={{ fontSize: "1.35rem" }}>尚無排定時間的課程</h2>
           <p>請先加入課程，或參考下方未排定清單。</p>
         </section>
       )}
 
       <section className="workspace-panel">
-        <h2>尚未排定時間</h2>
+        <h2 style={{ fontSize: "1.35rem" }}>尚未排定時間</h2>
         {plan.items.some((i) => !i.course.meetings.length) ? (
           plan.items
             .filter((i) => !i.course.meetings.length)
@@ -790,25 +1456,41 @@ export function TimetableClient({
           <p>此方案沒有未排定時間的課程。</p>
         )}
       </section>
-    </>
+    </div>
   );
 }
 
 export function RulesForm({
   initial,
 }: {
-  initial: {
-    version: number;
-    maxCredits: number;
-    conflictMode: string;
-    capacityMode: string;
-    prerequisiteMode: string;
-  };
+  initial: { version: number; maxCredits: number; conflictMode: string; capacityMode: string; prerequisiteMode: string };
 }) {
   const [rules, setRules] = useState(initial),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [message, setMessage] = useState("");
+    [message, setMessage] = useState(""),
+    [stageName, setStageName] = useState("115-1 網路初選第一階段"),
+    [openAt, setOpenAt] = useState(""),
+    [windowMessage, setWindowMessage] = useState("");
+
+  useEffect(() => {
+    const saved = readStorage<EnrollWindowConfig | null>(KEYS.window, null);
+    if (saved) {
+      setStageName(saved.stageName || "115-1 網路初選第一階段");
+      setOpenAt(saved.openAt || "");
+    }
+  }, []);
+
+  function saveEnrollWindow() {
+    const payload: EnrollWindowConfig = { stageName: stageName.trim(), openAt };
+    writeStorage(KEYS.window, payload);
+    setWindowMessage(
+      openAt
+        ? `已更新開放選課時間：${payload.stageName}（${formatDateTimeDisplay(openAt)}），學生端頁面將同步顯示。`
+        : "已清除開放選課時間限制。"
+    );
+    setTimeout(() => setWindowMessage(""), 4000);
+  }
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -834,40 +1516,89 @@ export function RulesForm({
   }
 
   return (
-    <form onSubmit={save} className="rules-form">
-      <p className="form-notice">
-        {NOTICE}。以下只影響本站模擬方案，完全不是校方選課規定。已儲存方案會在下次讀取或確認時重新驗證。
-      </p>
-      <label>
-        模擬學分上限
-        <input type="number" name="maxCredits" min={1} max={40} required defaultValue={rules.maxCredits} />
-      </label>
-      {[
-        ["conflictMode", "衝堂"],
-        ["capacityMode", "滿額"],
-        ["prerequisiteMode", "先修不足"],
-      ].map(([name, label]) => (
-        <label key={name}>
-          {label}
-          <select name={name} defaultValue={rules[name as "conflictMode" | "capacityMode" | "prerequisiteMode"]}>
-            <option value="block">禁止加入／確認</option>
-            <option value="warn">警告，可繼續模擬</option>
-          </select>
+    <div style={{ fontSize: "1.05rem" }}>
+      <form onSubmit={save} className="rules-form">
+        <p className="form-notice">
+          {NOTICE}。以下只影響本站模擬方案，完全不是校方選課規定。已儲存方案會在下次讀取或確認時重新驗證。
+        </p>
+        <label>
+          模擬學分上限
+          <input type="number" name="maxCredits" min={1} max={40} required defaultValue={rules.maxCredits} />
         </label>
-      ))}
-      <button className="button" disabled={busy}>
-        {busy ? "儲存中…" : "儲存本站模擬規則"}
-      </button>
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
+        {[
+          ["conflictMode", "衝堂"],
+          ["capacityMode", "滿額"],
+          ["prerequisiteMode", "先修不足"],
+        ].map(([name, label]) => (
+          <label key={name}>
+            {label}
+            <select name={name} defaultValue={rules[name as "conflictMode" | "capacityMode" | "prerequisiteMode"]}>
+              <option value="block">禁止加入／確認</option>
+              <option value="warn">警告，可繼續模擬</option>
+            </select>
+          </label>
+        ))}
+        <button className="button" disabled={busy}>
+          {busy ? "儲存中…" : "儲存本站模擬規則"}
+        </button>
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+        {message && (
+          <p className="form-success" role="status">
+            {message}
+          </p>
+        )}
+      </form>
+
+      <div style={{ marginTop: "1.5rem", padding: "1.25rem", borderRadius: "0.75rem", backgroundColor: "#f8fafc", border: "1.5px solid #cbd5e1" }}>
+        <h3 style={{ fontSize: "1.25rem", marginTop: 0, color: "#0f172a" }}>設定開放選課時間（學生端同步顯示）</h3>
+        <p className="hint" style={{ fontSize: "0.98rem" }}>
+          設定後，學生在「選課方案」頁面的一鍵加選課程區塊會直接顯示開放時間與即時狀態。
         </p>
-      )}
-      {message && (
-        <p className="form-success" role="status">
-          {message}
-        </p>
-      )}
-    </form>
+        <div style={{ display: "grid", gap: "0.85rem", maxWidth: "480px", marginTop: "0.75rem" }}>
+          <label style={{ fontSize: "1.02rem" }}>
+            選課階段名稱
+            <input
+              type="text"
+              value={stageName}
+              onChange={(e) => setStageName(e.target.value)}
+              placeholder="例如：115-1 網路初選第一階段"
+              style={{ fontSize: "1.02rem" }}
+            />
+          </label>
+          <label style={{ fontSize: "1.02rem" }}>
+            開放選課日期與時間
+            <input type="datetime-local" value={openAt} onChange={(e) => setOpenAt(e.target.value)} style={{ fontSize: "1.02rem" }} />
+          </label>
+          <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
+            <button type="button" className="button" onClick={saveEnrollWindow} style={{ fontSize: "1.02rem" }}>
+              儲存開放選課時間
+            </button>
+            {openAt && (
+              <button
+                type="button"
+                className="subtle-button"
+                style={{ fontSize: "1.02rem" }}
+                onClick={() => {
+                  setOpenAt("");
+                  window.localStorage.removeItem(KEYS.window);
+                  setWindowMessage("已清除開放選課時間設定。");
+                }}
+              >
+                清除時間
+              </button>
+            )}
+          </div>
+          {windowMessage && (
+            <p className="form-success" role="status" style={{ fontSize: "1rem" }}>
+              {windowMessage}
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }

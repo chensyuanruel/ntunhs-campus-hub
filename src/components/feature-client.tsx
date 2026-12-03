@@ -7,7 +7,6 @@ import { useRouter } from 'next/navigation';
 import { useState, useRef, useId, useEffect, type FormEvent, type ReactNode } from 'react';
 import type { workspaceData } from '@/lib/workspace-data';
 import type { Actor } from '@/lib/security';
-import { NOTICE } from '@/lib/constants';
 type Jsonify<T> = T extends Date ? string : T extends (infer U)[] ? Jsonify<U>[] : T extends object ? {
     [K in keyof T]: Jsonify<T[K]>;
 } : T;
@@ -50,9 +49,9 @@ const leaveStateBadge = (state: string) => {
     const style = map[state] ?? { bg: '#f1f5f9', color: '#334155' };
     return {
         display: 'inline-block',
-        fontSize: '0.96rem',
+        fontSize: '0.98rem',
         fontWeight: 700,
-        padding: '0.25rem 0.7rem',
+        padding: '0.26rem 0.75rem',
         borderRadius: '999px',
         backgroundColor: style.bg,
         color: style.color,
@@ -117,6 +116,485 @@ function formatLeaveProof(periodKind: 'course' | 'assembly', assemblyType: strin
     const examTag = hasExam ? '｜期間有考試' : '';
     const trimmed = proofNote.trim();
     return trimmed ? `【${scopeTag}${examTag}】${trimmed}` : `【${scopeTag}${examTag}】`;
+}
+
+function parseAssignmentMeta(rawInstructions?: string | null) {
+    const raw = rawInstructions ?? '';
+    const match = raw.match(/^【成績比重：(\d+(?:\.\d+)?)%】\s*([\s\S]*)$/);
+    if (!match) {
+        return { weight: null as number | null, cleanInstructions: raw };
+    }
+    return {
+        weight: Number(match[1]),
+        cleanInstructions: match[2] ?? '',
+    };
+}
+
+function formatAssignmentInstructions(weight: string, instructions: string) {
+    const num = Number(weight);
+    const trimmed = instructions.trim();
+    if (!Number.isNaN(num) && weight.trim() !== '' && num >= 0) {
+        return `【成績比重：${num}%】\n${trimmed}`;
+    }
+    return trimmed;
+}
+
+function parseResourceMeta(rawDescription?: string | null) {
+    const raw = rawDescription ?? '';
+    const match = raw.match(/^【教材附件：([^】]+)】\s*([\s\S]*)$/);
+    if (!match) {
+        return { attachmentLabel: '', cleanDescription: raw };
+    }
+    return {
+        attachmentLabel: match[1],
+        cleanDescription: match[2] ?? '',
+    };
+}
+
+function formatResourceContent(attachmentLabel: string, content: string) {
+    const trimmed = content.trim();
+    if (attachmentLabel.trim()) {
+        return `【教材附件：${attachmentLabel.trim()}】\n${trimmed}`;
+    }
+    return trimmed;
+}
+
+function formatFileSize(bytes: number) {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function AssignmentEditorForm({
+    execute,
+    action,
+    fixed,
+    initialValues,
+    submitLabel = '確認發布作業',
+    onDone,
+}: {
+    execute: Execute;
+    action: 'assignment-create' | 'assignment-edit';
+    fixed: Record<string, unknown>;
+    initialValues?: {
+        title?: string;
+        instructions?: string;
+        dueAt?: string;
+        maxScore?: number;
+        allowLate?: boolean;
+        allowResubmitAfterReview?: boolean;
+    };
+    submitLabel?: string;
+    onDone?: () => void;
+}) {
+    const parsed = parseAssignmentMeta(initialValues?.instructions);
+    const [title, setTitle] = useState(initialValues?.title ?? '');
+    const [instructions, setInstructions] = useState(parsed.cleanInstructions);
+    const [dueAt, setDueAt] = useState(initialValues?.dueAt ?? '');
+    const [maxScore, setMaxScore] = useState(String(initialValues?.maxScore ?? 100));
+    const [weight, setWeight] = useState(parsed.weight !== null ? String(parsed.weight) : '10');
+    const [allowLate, setAllowLate] = useState(initialValues?.allowLate ?? true);
+    const [allowResubmit, setAllowResubmit] = useState(initialValues?.allowResubmitAfterReview ?? false);
+    const [busy, setBusy] = useState(false);
+    const prefix = useId();
+
+    async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        setBusy(true);
+        try {
+            await execute(action, {
+                ...fixed,
+                title,
+                instructions: formatAssignmentInstructions(weight, instructions),
+                dueAt: dueAt ? new Date(`${dueAt}:00+08:00`).toISOString() : '',
+                maxScore: Number(maxScore),
+                allowLate,
+                allowResubmitAfterReview: allowResubmit,
+            });
+            if (action === 'assignment-create') {
+                setTitle('');
+                setInstructions('');
+                setDueAt('');
+                setMaxScore('100');
+                setWeight('10');
+            }
+            onDone?.();
+        } catch {
+            // 錯誤訊息由外層 execute 統一顯示
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    const tightFieldStyle = {
+        display: 'grid',
+        gap: '0.15rem',
+        margin: 0,
+    };
+
+    const bigLabelStyle = {
+        fontSize: '1.15rem',
+        fontWeight: 700,
+        color: '#0f172a',
+        margin: 0,
+        lineHeight: 1.3,
+    };
+
+    const bigInputStyle = {
+        fontSize: '1.12rem',
+        padding: '0.6rem 0.85rem',
+        margin: 0,
+    };
+
+    const inlineCheckboxLabel = {
+        display: 'inline-flex',
+        flexDirection: 'row' as const,
+        alignItems: 'center',
+        gap: '0.55rem',
+        fontSize: '1.12rem',
+        fontWeight: 600,
+        color: '#0f172a',
+        cursor: 'pointer',
+        margin: 0,
+        whiteSpace: 'nowrap' as const,
+    };
+
+    const inlineCheckboxInput = {
+        width: '1.22rem',
+        height: '1.22rem',
+        margin: 0,
+        flexShrink: 0,
+    };
+
+    return (
+        <form className="feature-form" onSubmit={handleSubmit}>
+            <fieldset disabled={busy} style={{ rowGap: '0.75rem' }}>
+                <div className="feature-field" style={{ ...tightFieldStyle, gridColumn: '1 / -1' }}>
+                    <label htmlFor={`${prefix}-title`} style={bigLabelStyle}>作業名稱</label>
+                    <input
+                        id={`${prefix}-title`}
+                        type="text"
+                        required
+                        maxLength={150}
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        style={bigInputStyle}
+                    />
+                </div>
+
+                <div className="feature-field" style={{ ...tightFieldStyle, gridColumn: '1 / -1' }}>
+                    <label htmlFor={`${prefix}-instructions`} style={bigLabelStyle}>作業說明</label>
+                    <textarea
+                        id={`${prefix}-instructions`}
+                        required
+                        maxLength={3900}
+                        rows={4}
+                        value={instructions}
+                        onChange={(e) => setInstructions(e.target.value)}
+                        style={{ ...bigInputStyle, lineHeight: 1.5 }}
+                    />
+                </div>
+
+                <div className="feature-field" style={tightFieldStyle}>
+                    <label htmlFor={`${prefix}-due`} style={bigLabelStyle}>截止時間（台北時間）</label>
+                    <input
+                        id={`${prefix}-due`}
+                        type="datetime-local"
+                        required
+                        value={dueAt}
+                        onChange={(e) => setDueAt(e.target.value)}
+                        style={bigInputStyle}
+                    />
+                </div>
+
+                <div className="feature-field" style={tightFieldStyle}>
+                    <label htmlFor={`${prefix}-max`} style={bigLabelStyle}>滿分</label>
+                    <input
+                        id={`${prefix}-max`}
+                        type="number"
+                        required
+                        min={1}
+                        max={1000}
+                        value={maxScore}
+                        onChange={(e) => setMaxScore(e.target.value)}
+                        style={bigInputStyle}
+                    />
+                </div>
+
+                <div className="feature-field" style={tightFieldStyle}>
+                    <label htmlFor={`${prefix}-weight`} style={bigLabelStyle}>成績比重（%）</label>
+                    <input
+                        id={`${prefix}-weight`}
+                        type="number"
+                        required
+                        min={0}
+                        max={100}
+                        step="any"
+                        value={weight}
+                        onChange={(e) => setWeight(e.target.value)}
+                        style={bigInputStyle}
+                    />
+                </div>
+
+                <div
+                    style={{
+                        gridColumn: '1 / -1',
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        justifyContent: 'flex-start',
+                        alignItems: 'center',
+                        gap: '2rem',
+                        paddingTop: '0.15rem',
+                        paddingBottom: '0.15rem',
+                    }}
+                >
+                    <label htmlFor={`${prefix}-late`} style={inlineCheckboxLabel}>
+                        <input
+                            id={`${prefix}-late`}
+                            type="checkbox"
+                            checked={allowLate}
+                            onChange={(e) => setAllowLate(e.target.checked)}
+                            style={inlineCheckboxInput}
+                        />
+                        <span>允許首次逾期繳交</span>
+                    </label>
+
+                    <label htmlFor={`${prefix}-resubmit`} style={inlineCheckboxLabel}>
+                        <input
+                            id={`${prefix}-resubmit`}
+                            type="checkbox"
+                            checked={allowResubmit}
+                            onChange={(e) => setAllowResubmit(e.target.checked)}
+                            style={inlineCheckboxInput}
+                        />
+                        <span>允許評閱後重交（截止前）</span>
+                    </label>
+                </div>
+
+                <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-start' }}>
+                    <button className="button" style={{ fontSize: '1.14rem', fontWeight: 700, padding: '0.72rem 1.4rem' }}>
+                        {busy ? '儲存中…' : submitLabel}
+                    </button>
+                </div>
+            </fieldset>
+        </form>
+    );
+}
+
+function LearningResourceForm({
+    execute,
+    fixed,
+    initialValues,
+    submitLabel = '確認發布內容',
+    onDone,
+}: {
+    execute: Execute;
+    fixed: Record<string, unknown>;
+    initialValues?: {
+        type?: 'ANNOUNCEMENT' | 'MATERIAL';
+        title?: string;
+        content?: string;
+        url?: string;
+        published?: boolean;
+    };
+    submitLabel?: string;
+    onDone?: () => void;
+}) {
+    const parsed = parseResourceMeta(initialValues?.content);
+    const [type, setType] = useState<'ANNOUNCEMENT' | 'MATERIAL'>(initialValues?.type ?? 'ANNOUNCEMENT');
+    const [title, setTitle] = useState(initialValues?.title ?? '');
+    const [content, setContent] = useState(parsed.cleanDescription);
+    const [url, setUrl] = useState(initialValues?.url ?? '');
+    const [attachmentLabel, setAttachmentLabel] = useState(parsed.attachmentLabel);
+    const [published, setPublished] = useState(initialValues?.published ?? true);
+    const [busy, setBusy] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement | null>(null);
+    const prefix = useId();
+
+    function handleFileChange(file?: File | null) {
+        if (!file) return;
+        setAttachmentLabel(`${file.name}（${formatFileSize(file.size)}）`);
+        if (!title.trim()) {
+            const baseName = file.name.replace(/\.[^/.]+$/, '');
+            setTitle(baseName);
+        }
+    }
+
+    async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        setBusy(true);
+        try {
+            await execute('learning-resource-save', {
+                ...fixed,
+                type,
+                title,
+                content: formatResourceContent(attachmentLabel, content),
+                url,
+                published,
+            });
+            if (!fixed.id) {
+                setTitle('');
+                setContent('');
+                setUrl('');
+                setAttachmentLabel('');
+                if (fileInputRef.current) fileInputRef.current.value = '';
+            }
+            onDone?.();
+        } catch {
+            // 錯誤訊息由外層 execute 統一顯示
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    const tightFieldStyle = {
+        display: 'grid',
+        gap: '0.15rem',
+        margin: 0,
+    };
+
+    const bigLabelStyle = {
+        fontSize: '1.15rem',
+        fontWeight: 700,
+        color: '#0f172a',
+        margin: 0,
+        lineHeight: 1.3,
+    };
+
+    const bigInputStyle = {
+        fontSize: '1.12rem',
+        padding: '0.6rem 0.85rem',
+        margin: 0,
+    };
+
+    return (
+        <form className="feature-form" onSubmit={handleSubmit}>
+            <fieldset disabled={busy} style={{ rowGap: '0.75rem' }}>
+                <div className="feature-field" style={tightFieldStyle}>
+                    <label htmlFor={`${prefix}-type`} style={bigLabelStyle}>內容類型</label>
+                    <select
+                        id={`${prefix}-type`}
+                        value={type}
+                        onChange={(e) => setType(e.target.value as 'ANNOUNCEMENT' | 'MATERIAL')}
+                        style={bigInputStyle}
+                    >
+                        <option value="ANNOUNCEMENT">本站課程公告</option>
+                        <option value="MATERIAL">本站教材連結／檔案</option>
+                    </select>
+                </div>
+
+                <div className="feature-field" style={tightFieldStyle}>
+                    <label htmlFor={`${prefix}-title`} style={bigLabelStyle}>內容標題</label>
+                    <input
+                        id={`${prefix}-title`}
+                        type="text"
+                        required
+                        maxLength={150}
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        style={bigInputStyle}
+                    />
+                </div>
+
+                <div className="feature-field" style={{ ...tightFieldStyle, gridColumn: '1 / -1' }}>
+                    <label htmlFor={`${prefix}-content`} style={bigLabelStyle}>內容說明</label>
+                    <textarea
+                        id={`${prefix}-content`}
+                        required
+                        maxLength={2900}
+                        rows={4}
+                        value={content}
+                        onChange={(e) => setContent(e.target.value)}
+                        style={{ ...bigInputStyle, lineHeight: 1.5 }}
+                    />
+                </div>
+
+                <div className="feature-field" style={tightFieldStyle}>
+                    <label htmlFor={`${prefix}-url`} style={bigLabelStyle}>HTTPS教材或作品網址（可留空）</label>
+                    <input
+                        id={`${prefix}-url`}
+                        type="url"
+                        maxLength={2000}
+                        value={url}
+                        onChange={(e) => setUrl(e.target.value)}
+                        style={bigInputStyle}
+                    />
+                </div>
+
+                <div className="feature-field" style={tightFieldStyle}>
+                    <label htmlFor={`${prefix}-file`} style={bigLabelStyle}>上傳教材檔案（選填，可留空）</label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap', fontSize: '1.08rem' }}>
+                        <input
+                            ref={fileInputRef}
+                            id={`${prefix}-file`}
+                            type="file"
+                            accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.zip,.png,.jpg,.jpeg"
+                            onChange={(e) => handleFileChange(e.target.files?.[0])}
+                            style={{ fontSize: '1.05rem', margin: 0 }}
+                        />
+                        {attachmentLabel && (
+                            <span style={{ fontSize: '1.05rem', fontWeight: 600, color: '#1e40af' }}>
+                                📎 {attachmentLabel}{' '}
+                                <button
+                                    type="button"
+                                    className="subtle-button"
+                                    onClick={() => {
+                                        setAttachmentLabel('');
+                                        if (fileInputRef.current) fileInputRef.current.value = '';
+                                    }}
+                                    style={{ padding: '0.2rem 0.5rem', fontSize: '0.96rem' }}
+                                >
+                                    移除
+                                </button>
+                            </span>
+                        )}
+                    </div>
+                </div>
+
+                <div
+                    style={{
+                        gridColumn: '1 / -1',
+                        display: 'flex',
+                        justifyContent: 'flex-start',
+                        alignItems: 'center',
+                        paddingTop: '0.15rem',
+                        paddingBottom: '0.15rem',
+                    }}
+                >
+                    <label
+                        htmlFor={`${prefix}-published`}
+                        style={{
+                            display: 'inline-flex',
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: '0.55rem',
+                            fontSize: '1.12rem',
+                            fontWeight: 600,
+                            color: '#0f172a',
+                            cursor: 'pointer',
+                            margin: 0,
+                            whiteSpace: 'nowrap',
+                        }}
+                    >
+                        <input
+                            id={`${prefix}-published`}
+                            type="checkbox"
+                            checked={published}
+                            onChange={(e) => setPublished(e.target.checked)}
+                            style={{ width: '1.22rem', height: '1.22rem', margin: 0, flexShrink: 0 }}
+                        />
+                        <span>發布至本站修課學生</span>
+                    </label>
+                </div>
+
+                <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-start' }}>
+                    <button className="button" style={{ fontSize: '1.14rem', fontWeight: 700, padding: '0.72rem 1.4rem' }}>
+                        {busy ? '儲存中…' : submitLabel}
+                    </button>
+                </div>
+            </fieldset>
+        </form>
+    );
 }
 
 function LeaveApplicationForm({
@@ -204,7 +682,7 @@ function LeaveApplicationForm({
         fontWeight: 700,
         fontSize: '1.14rem',
         color: '#0f172a',
-        marginBottom: '0.45rem',
+        marginBottom: '0.18rem',
     };
 
     const controlStyle = {
@@ -217,8 +695,7 @@ function LeaveApplicationForm({
 
     return (
         <form className="feature-form" onSubmit={handleSubmit} onChange={() => { keyRef.current = ''; }}>
-            <fieldset disabled={busy} style={{ display: 'grid', gap: '1.25rem', border: 'none', padding: 0, margin: 0 }}>
-                {/* 第一列：期間/活動類別 ＋ 假別（等寬兩欄對齊） */}
+            <fieldset disabled={busy} style={{ display: 'grid', gap: '1.05rem', border: 'none', padding: 0, margin: 0 }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.1rem' }}>
                     <div style={{ margin: 0 }}>
                         <label htmlFor={`${prefix}-period`} style={labelStyle}>
@@ -290,7 +767,6 @@ function LeaveApplicationForm({
                     </p>
                 )}
 
-                {/* 第二列：請假開始時間 ＋ 請假結束時間（等寬兩欄對齊） */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.1rem' }}>
                     <div style={{ margin: 0 }}>
                         <label htmlFor={`${prefix}-start`} style={labelStyle}>
@@ -321,7 +797,6 @@ function LeaveApplicationForm({
                     </div>
                 </div>
 
-                {/* 第三列：請假期間是否有考試（圓圈與文字強制同一橫列 inline-flex） */}
                 <div style={{ margin: 0 }}>
                     <span style={labelStyle}>請假期間是否有考試？ *</span>
                     <div
@@ -390,7 +865,6 @@ function LeaveApplicationForm({
                     </div>
                 </div>
 
-                {/* 第四列：請假事由 */}
                 <div style={{ margin: 0 }}>
                     <label htmlFor={`${prefix}-reason`} style={labelStyle}>
                         請假事由（至少 5 個字） *
@@ -408,7 +882,6 @@ function LeaveApplicationForm({
                     />
                 </div>
 
-                {/* 第五列：證明說明 */}
                 <div style={{ margin: 0 }}>
                     <label htmlFor={`${prefix}-proof`} style={labelStyle}>
                         證明說明或連結備註（選填）
@@ -424,7 +897,6 @@ function LeaveApplicationForm({
                     />
                 </div>
 
-                {/* 操作按鈕 */}
                 <div style={{ display: 'flex', gap: '0.85rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '0.35rem' }}>
                     <button className="button" style={{ fontSize: '1.14rem', fontWeight: 700, padding: '0.75rem 1.45rem' }}>
                         {busy ? '正在建立假單…' : submitLabel}
@@ -445,6 +917,461 @@ function LeaveApplicationForm({
     );
 }
 
+type LearningCourseItem = NonNullable<FeatureData['learningCourses']>[number];
+type LearningResourceItem = NonNullable<FeatureData['learningResources']>[number];
+
+function LearningCourseCard({
+    course,
+    resources,
+    actor,
+    execute,
+    isDetail = false,
+}: {
+    course: LearningCourseItem;
+    resources: LearningResourceItem[];
+    actor: Actor | null;
+    execute: Execute;
+    isDetail?: boolean;
+}) {
+    const [openPanel, setOpenPanel] = useState<'none' | 'assignment' | 'resource'>('none');
+    const [expandedSubmissions, setExpandedSubmissions] = useState<Record<string, boolean>>({});
+    const [expandedEdit, setExpandedEdit] = useState<Record<string, boolean>>({});
+    const isTeacher = actor?.role === 'TEACHER';
+
+    return (
+        <section className="workspace-panel" style={{ padding: '1.5rem', marginBottom: '1.35rem' }}>
+            <div
+                style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'flex-start',
+                    flexWrap: 'wrap',
+                    gap: '1rem',
+                    paddingBottom: '1.1rem',
+                    borderBottom: '1px solid #e2e8f0',
+                    marginBottom: '1.2rem',
+                }}
+            >
+                <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                        <h2 style={{ fontSize: '1.55rem', margin: 0, color: '#0f172a' }}>{course.name}</h2>
+                        {!isDetail && (
+                            <Link
+                                href={`/learning/${course.id}`}
+                                style={{
+                                    fontSize: '1rem',
+                                    fontWeight: 600,
+                                    padding: '0.24rem 0.7rem',
+                                    borderRadius: '0.4rem',
+                                    backgroundColor: '#f1f5f9',
+                                    color: '#334155',
+                                    textDecoration: 'none',
+                                }}
+                            >
+                                進入課程專區 →
+                            </Link>
+                        )}
+                    </div>
+                    <p style={{ fontSize: '1.08rem', color: '#475569', margin: '0.45rem 0 0' }}>
+                        授課教師：{course.sourceTeachers}（本站測試教師：{course.teaching.map((t) => t.teacher.displayName).join('、') || '尚未指派'}） ·{' '}
+                        <Link href={`/courses/${course.id}`}>課程大綱</Link>
+                    </p>
+                </div>
+
+                {isTeacher ? (
+                    <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+                        <button
+                            type="button"
+                            className="button"
+                            onClick={() => setOpenPanel(openPanel === 'assignment' ? 'none' : 'assignment')}
+                            style={{ fontSize: '1.08rem', fontWeight: 700, padding: '0.65rem 1.15rem' }}
+                        >
+                            {openPanel === 'assignment' ? '收合出題表單' : '＋ 建立新作業'}
+                        </button>
+                        <button
+                            type="button"
+                            className="subtle-button"
+                            onClick={() => setOpenPanel(openPanel === 'resource' ? 'none' : 'resource')}
+                            style={{ fontSize: '1.06rem', fontWeight: 600, padding: '0.65rem 1.05rem' }}
+                        >
+                            {openPanel === 'resource' ? '收合公告／教材' : '＋ 發布公告／教材'}
+                        </button>
+                    </div>
+                ) : (
+                    actor?.role === 'STUDENT' && (
+                        <Act execute={execute} action="unenroll" body={{ courseId: course.id }}>
+                            移出本站學習清單
+                        </Act>
+                    )
+                )}
+            </div>
+
+            {isTeacher && openPanel === 'assignment' && (
+                <div
+                    style={{
+                        padding: '1.25rem',
+                        borderRadius: '0.65rem',
+                        backgroundColor: '#f0fdf4',
+                        border: '1.5px solid #86efac',
+                        marginBottom: '1.25rem',
+                    }}
+                >
+                    <h3 style={{ fontSize: '1.38rem', marginTop: 0, marginBottom: '0.75rem', color: '#064e3b' }}>
+                        建立新作業（{course.name}）
+                    </h3>
+                    <AssignmentEditorForm
+                        execute={execute}
+                        action="assignment-create"
+                        fixed={{ courseId: course.id }}
+                        submitLabel="確認發布作業"
+                        onDone={() => setOpenPanel('none')}
+                    />
+                </div>
+            )}
+
+            {isTeacher && openPanel === 'resource' && (
+                <div
+                    style={{
+                        padding: '1.25rem',
+                        borderRadius: '0.65rem',
+                        backgroundColor: '#eff6ff',
+                        border: '1.5px solid #93c5fd',
+                        marginBottom: '1.25rem',
+                    }}
+                >
+                    <h3 style={{ fontSize: '1.38rem', marginTop: 0, marginBottom: '0.75rem', color: '#1e3a8a' }}>
+                        發布課程公告／教材連結
+                    </h3>
+                    <LearningResourceForm
+                        execute={execute}
+                        fixed={{ courseId: course.id }}
+                        submitLabel="確認發布內容"
+                        onDone={() => setOpenPanel('none')}
+                    />
+                </div>
+            )}
+
+            {resources.length > 0 && (
+                <div style={{ marginBottom: '1.35rem' }}>
+                    <h3 style={{ fontSize: '1.22rem', color: '#334155', marginTop: 0, marginBottom: '0.65rem' }}>
+                        課程公告與教材（{resources.length}）
+                    </h3>
+                    <div style={{ display: 'grid', gap: '0.65rem' }}>
+                        {resources.map((r) => {
+                            const resMeta = parseResourceMeta(r.description);
+                            return (
+                                <div
+                                    key={r.id}
+                                    style={{
+                                        padding: '0.9rem 1.05rem',
+                                        borderRadius: '0.55rem',
+                                        backgroundColor: '#f8fafc',
+                                        border: '1px solid #cbd5e1',
+                                    }}
+                                >
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
+                                            <strong style={{ fontSize: '1.14rem', color: '#0f172a' }}>
+                                                [{r.kind === 'COURSE_MATERIAL' ? '教材' : '公告'}] {r.title}
+                                            </strong>
+                                            {resMeta.attachmentLabel && (
+                                                <span
+                                                    style={{
+                                                        fontSize: '0.96rem',
+                                                        fontWeight: 600,
+                                                        padding: '0.2rem 0.65rem',
+                                                        borderRadius: '0.4rem',
+                                                        backgroundColor: '#dbeafe',
+                                                        color: '#1e40af',
+                                                    }}
+                                                >
+                                                    📎 {resMeta.attachmentLabel}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <span style={{ fontSize: '0.98rem', color: r.published ? '#166534' : '#64748b', fontWeight: 600 }}>
+                                            {r.published ? '已發布' : '已下架'}
+                                        </span>
+                                    </div>
+                                    <p className="preserve-lines" style={{ fontSize: '1.08rem', color: '#334155', margin: '0.4rem 0' }}>
+                                        {resMeta.cleanDescription}
+                                    </p>
+                                    {r.url && (
+                                        <a href={r.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" style={{ fontSize: '1.04rem', fontWeight: 600 }}>
+                                            開啟外部連結（{new URL(r.url).hostname}）→
+                                        </a>
+                                    )}
+                                    {isTeacher && (
+                                        <details style={{ marginTop: '0.55rem' }}>
+                                            <summary style={{ fontSize: '1.02rem', cursor: 'pointer', color: '#475569' }}>編輯此公告／教材</summary>
+                                            <div style={{ marginTop: '0.6rem' }}>
+                                                <LearningResourceForm
+                                                    key={r.version}
+                                                    execute={execute}
+                                                    fixed={{ id: r.id, version: r.version, courseId: course.id }}
+                                                    initialValues={{
+                                                        type: r.kind === 'COURSE_MATERIAL' ? 'MATERIAL' : 'ANNOUNCEMENT',
+                                                        title: r.title,
+                                                        content: r.description,
+                                                        url: r.url ?? '',
+                                                        published: r.published,
+                                                    }}
+                                                    submitLabel="儲存內容修改"
+                                                />
+                                            </div>
+                                        </details>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+
+            <div>
+                <h3 style={{ fontSize: '1.25rem', color: '#0f172a', marginTop: 0, marginBottom: '0.75rem' }}>
+                    {isTeacher ? `已發布作業與批改進度（${course.assignments.length}）` : `課程作業（${course.assignments.length}）`}
+                </h3>
+
+                {!course.assignments.length ? (
+                    <p style={{ fontSize: '1.08rem', color: '#64748b', padding: '1rem', backgroundColor: '#f8fafc', borderRadius: '0.5rem', margin: 0 }}>
+                        {isTeacher ? '目前尚未建立任何作業，點擊右上角「＋ 建立新作業」即可開始出題。' : '目前沒有本站作業。'}
+                    </p>
+                ) : (
+                    <div style={{ display: 'grid', gap: '0.95rem' }}>
+                        {course.assignments.map((a) => {
+                            const ungradedCount = a.submissions.filter((s) => !s.grade).length;
+                            const isSubOpen = Boolean(expandedSubmissions[a.id]);
+                            const isEditOpen = Boolean(expandedEdit[a.id]);
+                            const assignMeta = parseAssignmentMeta(a.instructions);
+
+                            return (
+                                <article
+                                    key={a.id}
+                                    style={{
+                                        padding: '1.2rem 1.3rem',
+                                        borderRadius: '0.65rem',
+                                        backgroundColor: '#ffffff',
+                                        border: '1.5px solid #cbd5e1',
+                                    }}
+                                >
+                                    <div
+                                        style={{
+                                            display: 'flex',
+                                            justifyContent: 'space-between',
+                                            alignItems: 'center',
+                                            flexWrap: 'wrap',
+                                            gap: '0.65rem',
+                                            marginBottom: '0.5rem',
+                                        }}
+                                    >
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                                            <h4 style={{ fontSize: '1.3rem', margin: 0, color: '#0f172a' }}>{a.title}</h4>
+                                            {assignMeta.weight !== null && (
+                                                <span
+                                                    style={{
+                                                        fontSize: '0.96rem',
+                                                        fontWeight: 700,
+                                                        padding: '0.22rem 0.68rem',
+                                                        borderRadius: '999px',
+                                                        backgroundColor: '#e0f2fe',
+                                                        color: '#0369a1',
+                                                        border: '1px solid #7dd3fc',
+                                                    }}
+                                                >
+                                                    佔總成績 {assignMeta.weight}%
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        {isTeacher ? (
+                                            <span
+                                                style={{
+                                                    fontSize: '0.98rem',
+                                                    fontWeight: 700,
+                                                    padding: '0.26rem 0.78rem',
+                                                    borderRadius: '999px',
+                                                    backgroundColor: ungradedCount > 0 ? '#fef3c7' : a.submissions.length > 0 ? '#dcfce7' : '#f1f5f9',
+                                                    color: ungradedCount > 0 ? '#92400e' : a.submissions.length > 0 ? '#166534' : '#475569',
+                                                }}
+                                            >
+                                                {ungradedCount > 0
+                                                    ? `待批改 ${ungradedCount} 份（共 ${a.submissions.length} 份）`
+                                                    : a.submissions.length > 0
+                                                    ? `已全數批改（共 ${a.submissions.length} 份）`
+                                                    : '尚無學生繳交'}
+                                            </span>
+                                        ) : (
+                                            <span
+                                                style={{
+                                                    fontSize: '0.98rem',
+                                                    fontWeight: 700,
+                                                    padding: '0.26rem 0.78rem',
+                                                    borderRadius: '999px',
+                                                    backgroundColor: a.state === '尚未繳交' ? '#fef3c7' : '#dcfce7',
+                                                    color: a.state === '尚未繳交' ? '#92400e' : '#166534',
+                                                }}
+                                            >
+                                                {a.state}
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    <p style={{ fontSize: '1.06rem', color: '#475569', margin: '0 0 0.6rem', fontWeight: 600 }}>
+                                        截止時間：{show(a.dueAt)} · 滿分 {a.maxScore} 分
+                                        {assignMeta.weight !== null ? ` · 成績比重 ${assignMeta.weight}%` : ''} ·{' '}
+                                        {a.allowLate ? '允許首次逾期繳交' : '不收逾期'}
+                                    </p>
+
+                                    <p className="preserve-lines" style={{ fontSize: '1.1rem', color: '#1e293b', margin: '0 0 0.85rem', lineHeight: 1.55 }}>
+                                        {assignMeta.cleanInstructions}
+                                    </p>
+
+                                    {actor?.role === 'STUDENT' && (
+                                        <div style={{ marginBottom: '0.85rem', padding: '0.95rem', borderRadius: '0.5rem', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                                            <Form
+                                                execute={execute}
+                                                action="submit-assignment"
+                                                fixed={{ assignmentId: a.id }}
+                                                fields={[
+                                                    long('text', '作答內容', 4000),
+                                                    { name: 'url', label: '作品 HTTPS 網址（選填）', type: 'url', max: 2000 },
+                                                ]}
+                                                requestKey
+                                                label="送出作業繳交"
+                                            />
+                                        </div>
+                                    )}
+
+                                    <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                                        <button
+                                            type="button"
+                                            className={isTeacher && ungradedCount > 0 ? 'button' : 'subtle-button'}
+                                            onClick={() => setExpandedSubmissions({ ...expandedSubmissions, [a.id]: !isSubOpen })}
+                                            style={{ fontSize: '1.06rem', fontWeight: 600, padding: '0.55rem 1rem' }}
+                                        >
+                                            {isSubOpen
+                                                ? '收合繳交紀錄'
+                                                : isTeacher
+                                                ? `檢視繳交與批改（${a.submissions.length} 份）`
+                                                : `我的繳交與評分紀錄（${a.submissions.length} 筆）`}
+                                        </button>
+
+                                        {isTeacher && (
+                                            <button
+                                                type="button"
+                                                className="subtle-button"
+                                                onClick={() => setExpandedEdit({ ...expandedEdit, [a.id]: !isEditOpen })}
+                                                style={{ fontSize: '1.04rem', padding: '0.55rem 0.95rem' }}
+                                            >
+                                                {isEditOpen ? '取消修改' : '修改作業設定'}
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    {isTeacher && isEditOpen && (
+                                        <div style={{ marginTop: '0.9rem', padding: '1rem', borderRadius: '0.55rem', backgroundColor: '#f8fafc', border: '1px solid #cbd5e1' }}>
+                                            <AssignmentEditorForm
+                                                key={a.version}
+                                                execute={execute}
+                                                action="assignment-edit"
+                                                fixed={{ id: a.id, version: a.version, courseId: course.id }}
+                                                initialValues={{
+                                                    title: a.title,
+                                                    instructions: a.instructions,
+                                                    dueAt: local(a.dueAt),
+                                                    maxScore: a.maxScore,
+                                                    allowLate: a.allowLate,
+                                                    allowResubmitAfterReview: a.allowResubmitAfterReview,
+                                                }}
+                                                submitLabel="儲存作業修改"
+                                                onDone={() => setExpandedEdit({ ...expandedEdit, [a.id]: false })}
+                                            />
+                                        </div>
+                                    )}
+
+                                    {isSubOpen && (
+                                        <div style={{ marginTop: '0.9rem', display: 'grid', gap: '0.75rem' }}>
+                                            {!a.submissions.length ? (
+                                                <p style={{ fontSize: '1.06rem', color: '#64748b', margin: 0 }}>目前尚無任何繳交版本。</p>
+                                            ) : (
+                                                a.submissions.map((s) => (
+                                                    <div
+                                                        key={s.id}
+                                                        style={{
+                                                            padding: '0.95rem 1.1rem',
+                                                            borderRadius: '0.55rem',
+                                                            backgroundColor: '#f8fafc',
+                                                            border: '1px solid #cbd5e1',
+                                                        }}
+                                                    >
+                                                        <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.4rem' }}>
+                                                            <strong style={{ fontSize: '1.12rem', color: '#0f172a' }}>
+                                                                {s.user.displayName} · 第 {s.revision} 版
+                                                            </strong>
+                                                            <span style={{ fontSize: '1rem', color: '#475569' }}>
+                                                                繳交時間：{show(s.submittedAt)}
+                                                            </span>
+                                                        </div>
+                                                        <p className="preserve-lines" style={{ fontSize: '1.08rem', color: '#1e293b', margin: '0.4rem 0' }}>
+                                                            {s.text}
+                                                        </p>
+                                                        {s.url && (
+                                                            <p style={{ margin: '0.35rem 0' }}>
+                                                                <a href={s.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" style={{ fontWeight: 600 }}>
+                                                                    開啟學生作品網址（{new URL(s.url).hostname}）→
+                                                                </a>
+                                                            </p>
+                                                        )}
+                                                        {s.grade && (
+                                                            <div
+                                                                style={{
+                                                                    marginTop: '0.55rem',
+                                                                    padding: '0.55rem 0.8rem',
+                                                                    borderRadius: '0.45rem',
+                                                                    backgroundColor: '#dcfce7',
+                                                                    color: '#166534',
+                                                                    fontSize: '1.08rem',
+                                                                    fontWeight: 600,
+                                                                }}
+                                                            >
+                                                                已評分：{s.grade.score} ／ {a.maxScore} 分 · 評語：{s.grade.feedback || '（無）'}
+                                                            </div>
+                                                        )}
+                                                        {isTeacher && (
+                                                            <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px dashed #cbd5e1' }}>
+                                                                <Form
+                                                                    execute={execute}
+                                                                    key={s.grade?.version ?? 0}
+                                                                    action="grade-submission"
+                                                                    fixed={{ submissionId: s.id, version: s.grade?.version ?? 0 }}
+                                                                    fields={[
+                                                                        number('score', `給予分數（滿分 ${a.maxScore}）`, 0, a.maxScore),
+                                                                        long('feedback', '教師評語', 2000),
+                                                                    ]}
+                                                                    values={{
+                                                                        score: s.grade?.score ?? 0,
+                                                                        feedback: s.grade?.feedback ?? '',
+                                                                    }}
+                                                                    label={s.grade ? '更新分數與評語' : '送出批改評分'}
+                                                                />
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                ))
+                                            )}
+                                        </div>
+                                    )}
+                                </article>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
+        </section>
+    );
+}
+
 function Empty({ children = '目前沒有資料。' }: {
     children?: ReactNode;
 }) { return <p className="empty-note">{children}</p>; }
@@ -460,23 +1387,88 @@ function Form({ action, fields, values = {}, fixed = {}, label = '儲存本站�
     label?: string;
     execute: Execute;
     requestKey?: boolean;
-}) { const [busy, setBusy] = useState(false); const key = useRef(''); const prefix = useId(); async function submit(e: FormEvent<HTMLFormElement>) { e.preventDefault(); const form = e.currentTarget; const fd = new FormData(form); const data: Record<string, unknown> = { ...fixed }; for (const f of fields) {
-    const raw = String(fd.get(f.name) ?? '');
-    data[f.name] = f.type === 'checkbox' ? fd.has(f.name) : f.type === 'number' ? Number(raw) : f.type === 'datetime-local' ? raw ? new Date(`${raw}:00+08:00`).toISOString() : '' : raw;
-} if (requestKey) {
-    if (!key.current)
-        key.current = crypto.randomUUID();
-    data.requestKey = key.current;
-} setBusy(true); try {
-    await execute(action, data);
-    key.current = '';
-    if (!fixed.id)
-        form.reset();
+}) {
+    const [busy, setBusy] = useState(false);
+    const key = useRef('');
+    const prefix = useId();
+
+    async function submit(e: FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const fd = new FormData(form);
+        const data: Record<string, unknown> = { ...fixed };
+        for (const f of fields) {
+            const raw = String(fd.get(f.name) ?? '');
+            data[f.name] = f.type === 'checkbox' ? fd.has(f.name) : f.type === 'number' ? Number(raw) : f.type === 'datetime-local' ? raw ? new Date(`${raw}:00+08:00`).toISOString() : '' : raw;
+        }
+        if (requestKey) {
+            if (!key.current)
+                key.current = crypto.randomUUID();
+            data.requestKey = key.current;
+        }
+        setBusy(true);
+        try {
+            await execute(action, data);
+            key.current = '';
+            if (!fixed.id)
+                form.reset();
+        }
+        catch { }
+        finally {
+            setBusy(false);
+        }
+    }
+
+    return (
+        <form className="feature-form" onSubmit={submit} onChange={() => { key.current = ''; }}>
+            <fieldset disabled={busy} style={{ rowGap: '0.75rem' }}>
+                {fields.map(f => (
+                    <div
+                        className="feature-field"
+                        key={f.name}
+                        style={
+                            f.type === 'checkbox'
+                                ? { display: 'flex', alignItems: 'center', margin: 0 }
+                                : { display: 'grid', gap: '0.2rem', margin: 0, ...(f.type === 'textarea' ? { gridColumn: '1 / -1' } : {}) }
+                        }
+                    >
+                        {f.type === 'checkbox' ? (
+                            <label
+                                htmlFor={`${prefix}-${f.name}`}
+                                style={{ display: 'inline-flex', flexDirection: 'row', alignItems: 'center', gap: '0.55rem', cursor: 'pointer', margin: 0, fontWeight: 600 }}
+                            >
+                                <input
+                                    id={`${prefix}-${f.name}`}
+                                    type="checkbox"
+                                    name={f.name}
+                                    defaultChecked={Boolean(values[f.name])}
+                                    style={{ width: '1.15rem', height: '1.15rem', margin: 0, flexShrink: 0 }}
+                                />
+                                <span>{f.label}</span>
+                            </label>
+                        ) : (
+                            <>
+                                <label htmlFor={`${prefix}-${f.name}`} style={{ fontWeight: 700, margin: 0 }}>{f.label}</label>
+                                {f.type === 'textarea' ? (
+                                    <textarea id={`${prefix}-${f.name}`} name={f.name} required={f.required} maxLength={f.max} defaultValue={String(values[f.name] ?? '')} rows={4} />
+                                ) : f.type === 'select' ? (
+                                    <select id={`${prefix}-${f.name}`} name={f.name} defaultValue={String(values[f.name] ?? f.options?.[0]?.[0] ?? '')} required={f.required}>
+                                        {f.options?.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                                    </select>
+                                ) : (
+                                    <input id={`${prefix}-${f.name}`} name={f.name} type={f.type ?? 'text'} required={f.required} min={f.min} max={f.type === 'number' ? f.max : undefined} maxLength={f.type === 'number' ? undefined : f.max} defaultValue={String(values[f.name] ?? '')} />
+                                )}
+                            </>
+                        )}
+                    </div>
+                ))}
+                <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-start' }}>
+                    <button className="button">{busy ? '儲存中…' : label}</button>
+                </div>
+            </fieldset>
+        </form>
+    );
 }
-catch { }
-finally {
-    setBusy(false);
-} } return <form className="feature-form" onSubmit={submit} onChange={() => { key.current = ''; }}><fieldset disabled={busy}>{fields.map(f => <div className="feature-field" key={f.name}><label htmlFor={`${prefix}-${f.name}`}>{f.label}</label>{f.type === 'textarea' ? <textarea id={`${prefix}-${f.name}`} name={f.name} required={f.required} maxLength={f.max} defaultValue={String(values[f.name] ?? '')} rows={4}/> : f.type === 'select' ? <select id={`${prefix}-${f.name}`} name={f.name} defaultValue={String(values[f.name] ?? f.options?.[0]?.[0] ?? '')} required={f.required}>{f.options?.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select> : f.type === 'checkbox' ? <input id={`${prefix}-${f.name}`} type="checkbox" name={f.name} defaultChecked={Boolean(values[f.name])}/> : <input id={`${prefix}-${f.name}`} name={f.name} type={f.type ?? 'text'} required={f.required} min={f.min} max={f.type === 'number' ? f.max : undefined} maxLength={f.type === 'number' ? undefined : f.max} defaultValue={String(values[f.name] ?? '')}/>}</div>)}<button className="button">{busy ? '儲存中…' : label}</button></fieldset></form>; }
 function Act({ execute, action, body, children, danger = false }: {
     execute: Execute;
     action: string;
@@ -533,10 +1525,123 @@ export function FeatureClient({ view, actor, initial, now,detail=false,detailId 
         throw e;
     } };
     const filter = (title: string, kind = '') => (!q || title.toLowerCase().includes(q.toLowerCase())) && (!category || kind === category);
-    const search = (categories: string[] = []) => <div className="feature-filters"><label>搜尋<input value={q} onChange={e => setQ(e.target.value)} placeholder="輸入關鍵字"/></label>{categories.length > 0 && <label>分類<select value={category} onChange={e => setCategory(e.target.value)}><option value="">全部分類</option>{[...new Set(categories)].map(c => <option key={c}>{c}</option>)}</select></label>}<button className="subtle-button" onClick={() => { setQ(''); setCategory(''); setFavoritesOnly(false); }}>清除條件</button></div>;
-    return <><p className="form-notice">{NOTICE}。請勿填入學校密碼、真實診斷文件或敏感學籍資料。</p><div className="feature-links"><Link href="/courses">公開課程</Link><Link href="/learning">作業學習</Link><Link href="/portfolio">學習歷程</Link><Link href="/leave">請假</Link><Link href="/notifications">通知</Link><Link href="/portal">官方入口</Link><Link href="/sync">本站同步</Link></div>{error && <p role="alert" className="form-error">{error} 請保留輸入，修正後重試。<button type="button" className="subtle-button" onClick={async()=>{try{await reload();setError('');}catch(e){setError(e instanceof Error?e.message:'載入失敗');}}}>重新載入伺服器最新資料</button></p>}{message && <p role="status" className="form-success">{message}</p>}
+    const search = (categories: string[] = []) => (
+        <div
+            className="feature-filters"
+            style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                gap: '0.75rem',
+            }}
+        >
+            <label
+                style={{
+                    display: 'inline-flex',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: '0.55rem',
+                    margin: 0,
+                    flex: '1 1 280px',
+                    fontSize: '1.08rem',
+                }}
+            >
+                <span style={{ whiteSpace: 'nowrap', fontWeight: 700 }}>搜尋</span>
+                <input
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    placeholder="輸入關鍵字"
+                    style={{ width: '100%', margin: 0, fontSize: '1.08rem' }}
+                />
+            </label>
+            {categories.length > 0 && (
+                <label
+                    style={{
+                        display: 'inline-flex',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: '0.55rem',
+                        margin: 0,
+                        fontSize: '1.08rem',
+                    }}
+                >
+                    <span style={{ whiteSpace: 'nowrap', fontWeight: 700 }}>分類</span>
+                    <select
+                        value={category}
+                        onChange={(e) => setCategory(e.target.value)}
+                        style={{ margin: 0, fontSize: '1.08rem' }}
+                    >
+                        <option value="">全部分類</option>
+                        {[...new Set(categories)].map((c) => (
+                            <option key={c}>{c}</option>
+                        ))}
+                    </select>
+                </label>
+            )}
+            <button
+                type="button"
+                className="subtle-button"
+                onClick={() => {
+                    setQ('');
+                    setCategory('');
+                    setFavoritesOnly(false);
+                }}
+                style={{ whiteSpace: 'nowrap', margin: 0, fontSize: '1.04rem' }}
+            >
+                清除條件
+            </button>
+        </div>
+    );
+
+    const navLinkStyle = {
+        fontSize: '1.08rem',
+        fontWeight: 600,
+        padding: '0.52rem 0.95rem',
+    };
+
+    return <>
+      <div className="feature-links" style={{ gap: '0.6rem', marginBottom: '1rem' }}>
+        <Link href="/dashboard" style={navLinkStyle}>個人摘要</Link>
+        <Link href="/courses" style={navLinkStyle}>公開課程</Link>
+        <Link href="/learning" style={navLinkStyle}>{actor?.role === 'TEACHER' ? '出題與批改作業' : '作業學習'}</Link>
+        {actor?.role === 'TEACHER' ? (
+          <Link href="/review/leave" style={navLinkStyle}>學生請假審核</Link>
+        ) : (
+          <>
+            <Link href="/portfolio" style={navLinkStyle}>學習歷程</Link>
+            <Link href="/leave" style={navLinkStyle}>本站請假</Link>
+          </>
+        )}
+        <Link href="/notifications" style={navLinkStyle}>通知中心</Link>
+        <Link href="/portal" style={navLinkStyle}>官方入口</Link>
+        <Link href="/sync" style={navLinkStyle}>本站同步</Link>
+      </div>
+      {error && <p role="alert" className="form-error">{error} 請保留輸入，修正後重試。<button type="button" className="subtle-button" onClick={async()=>{try{await reload();setError('');}catch(e){setError(e instanceof Error?e.message:'載入失敗');}}}>重新載入伺服器最新資料</button></p>}{message && <p role="status" className="form-success">{message}</p>}
  {view !== 'admin' && data.resources && <>{search(data.resources.map(r => r.category))}<label className="feature-toggle"><input type="checkbox" checked={favoritesOnly} onChange={e => setFavoritesOnly(e.target.checked)}/>只看我的收藏</label>{view === 'map' && <p className="hint">校區地址附官方來源；下列方塊僅為位置示意，不是導航地圖。</p>}<div className="catalog-grid">{data.resources.filter(r => filter(`${r.title} ${r.description} ${r.campus}`, r.category) && (!favoritesOnly || data.favorites?.includes(r.id))).map(r => <article className="catalog-card" key={r.id}><span className="status-pill">{r.sourceStatus === 'VERIFIED' ? '已核實來源' : r.sourceStatus === 'UNVERIFIED' ? '待核實' : '本站測試資料'} · {r.category}{r.pinned ? ' · 置頂' : ''}</span><h2><Link href={`/${view}/${r.id}`}>{r.title}</Link></h2>{r.address && <p className="map-point">◎ {r.campus} · {r.address}</p>}<details><summary>查看詳情</summary><p className="preserve-lines">{r.description}</p>{r.sourceUrl && <p>來源：<a href={r.sourceUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">{new URL(r.sourceUrl).hostname}（離站）</a></p>}<p>查核日期：{r.verifiedAt ? show(r.verifiedAt) : '尚未核實'}</p></details>{r.url && r.sourceStatus === 'VERIFIED' ? <a className="subtle-button" href={r.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">前往 {new URL(r.url).hostname}（新分頁離站）</a> : r.url ? <p className="hint">連結待核實，暫不啟用。</p> : null}{actor ? <Act execute={execute} action="favorite" body={{ id: r.id, favorite: !data.favorites?.includes(r.id) }}>{data.favorites?.includes(r.id) ? '取消收藏' : '收藏'}</Act> : <Link href="/login">登入後收藏</Link>}</article>)}</div>{!data.resources.some(r => filter(`${r.title} ${r.description} ${r.campus}`, r.category) && (!favoritesOnly || data.favorites?.includes(r.id))) && <Empty>沒有符合條件的資源，請清除篩選。</Empty>}</>}
- {view === 'learning' && data.learningCourses && <>{search()}<p className="hint">課名與授課教師來自公開資料。本站測試授課帳號另行分配，與校方教師身分無關。僅支援文字及 HTTPS 作品網址，不支援檔案上傳。</p>{data.learningCourses.filter(c => filter(c.name)).map(c => <Panel key={c.id} title={c.name}><p><Link href={`/learning/${c.id}`}>課程工作區詳情 →</Link></p><p>{actor?.role==='STUDENT'&&<Act execute={execute} action="unenroll" body={{courseId:c.id}}>移出本站學習清單（歷史紀錄保留）</Act>}</p><p>{c.sourceTeachers}（公開教師資料） · <Link href={`/courses/${c.id}`}>課程詳情</Link></p><p>本站測試教師：{c.teaching.map(t => t.teacher.displayName).join('、') || '尚未指派'}</p><h3>本站課程公告與教材</h3>{data.learningResources?.filter(r=>r.category===c.id).map(r=><article className="feature-item" key={r.id}><strong>{r.kind==='COURSE_MATERIAL'?'教材':'課程公告'} · {r.title} · {r.published?'已發布':'已下架'}</strong><p className="preserve-lines">{r.description}</p>{r.url&&<a href={r.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">開啟 {new URL(r.url).hostname}（離站）</a>}{actor?.role==='TEACHER'&&<details><summary>編輯課程內容</summary><Form key={r.version} execute={execute} action="learning-resource-save" fixed={{id:r.id,version:r.version,courseId:c.id}} fields={learningResourceFields} values={{type:r.kind==='COURSE_MATERIAL'?'MATERIAL':'ANNOUNCEMENT',title:r.title,content:r.description,url:r.url,published:r.published}}/></details>}</article>)}{!data.learningResources?.some(r=>r.category===c.id)&&<p>目前沒有本站公告或教材。正式教材請至官方 iClass 查看。</p>}{actor?.role==='TEACHER'&&<details><summary>新增課程公告／教材</summary><Form execute={execute} action="learning-resource-save" fixed={{courseId:c.id}} fields={learningResourceFields} values={{published:true}} label="新增本站課程內容"/></details>}{actor?.role === 'TEACHER' && <details><summary>建立本站作業</summary><Form execute={execute} action="assignment-create" fixed={{ courseId: c.id }} fields={[text('title', '作業名稱'), long('instructions', '作業說明', 4000), date('dueAt', '截止時間'), number('maxScore', '滿分', 1, 1000), check('allowLate', '允許首次逾期繳交'), check('allowResubmitAfterReview', '允許評閱後重交（截止前）')]} values={{ maxScore: 100, allowLate: true }} label="建立本站作業"/></details>}{!c.assignments.length && <Empty>目前沒有本站作業。管理員可先指派本站測試教師。</Empty>}{c.assignments.map(a => <article className="feature-item" key={a.id}><h3>{a.title}</h3><p>截止 {show(a.dueAt)} · 滿分 {a.maxScore} · {actor?.role === 'STUDENT' ? a.state : `${a.submissions.length} 筆繳交版本`}</p><p className="preserve-lines">{a.instructions}</p><p className="hint">{a.allowLate ? '允許首次逾期繳交' : '不收逾期繳交'}；{a.allowResubmitAfterReview ? '評閱後仍可於截止前重交' : '評閱後不開放重交'}。每次版本獨立保留。</p>{actor?.role === 'STUDENT' && <Form execute={execute} action="submit-assignment" fixed={{ assignmentId: a.id }} fields={[long('text', '作業文字', 4000), { name: 'url', label: '作品 HTTPS 網址（可留空）', type: 'url', max: 2000 }]} requestKey label="繳交本站作業"/>}{actor?.role === 'TEACHER' && <details><summary>修改作業設定</summary><Form key={a.version} execute={execute} action="assignment-edit" fixed={{ id: a.id, version: a.version, courseId: c.id }} fields={[text('title', '作業名稱'), long('instructions', '說明', 4000), date('dueAt', '截止時間'), number('maxScore', '滿分', 1, 1000), check('allowLate', '允許首次逾期繳交'), check('allowResubmitAfterReview', '評閱後可重交')]} values={{ ...a, dueAt: local(a.dueAt) }}/></details>}<details><summary>繳交與歷史版本（{a.submissions.length}）</summary>{a.submissions.map(s => <div className="feature-item" key={s.id}><strong>{s.user.displayName} · 版本 {s.revision}</strong><p>{show(s.submittedAt)}</p><p className="preserve-lines">{s.text}</p>{s.url && <a href={s.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">開啟作品（{new URL(s.url).hostname}，離站）</a>}{s.grade && <p>本站評分 {s.grade.score}／{a.maxScore} · 評語：{s.grade.feedback}</p>}{actor?.role === 'TEACHER' && <Form execute={execute} key={s.grade?.version ?? 0} action="grade-submission" fixed={{ submissionId: s.id, version: s.grade?.version ?? 0 }} fields={[number('score', '本站分數', 0, a.maxScore), long('feedback', '評語', 2000)]} values={{ score: s.grade?.score ?? 0, feedback: s.grade?.feedback ?? '' }} label="儲存本站評閱"/>}</div>)}</details></article>)}</Panel>)}{!data.learningCourses.length && <Empty>尚未加入本站學習課程。可從公開課程詳情加入。</Empty>}</>}
+ {view === 'learning' && data.learningCourses && (
+   <>
+     {!detail && search()}
+     {data.learningCourses
+       .filter((c) => filter(c.name))
+       .map((c) => (
+         <LearningCourseCard
+           key={c.id}
+           course={c}
+           resources={(data.learningResources ?? []).filter((r) => r.category === c.id)}
+           actor={actor}
+           execute={execute}
+           isDetail={detail}
+         />
+       ))}
+     {!data.learningCourses.length && (
+       <Empty>
+         {actor?.role === 'TEACHER'
+           ? '目前尚未分配負責授課的課程，請由管理員在「管理工作區 → 公開課程與測試教師」指派課程。'
+           : '尚未加入本站學習課程。可從公開課程詳情加入。'}
+       </Empty>
+     )}
+   </>
+ )}
  {view === 'portfolio' && data.entries && <><Panel title="非官方學分進度"><p>獨立本站採認資料：{data.earned}／{data.target} 學分。規劃方案與作業分數不計入；不代表學校畢業審查。</p><Link href="/preferences">調整示範目標</Link><p><a download href="/api/workspace?view=portfolio-export" className="subtle-button">只匯出私人歷程 JSON</a></p></Panel>{!detail&&<Panel title="新增私人歷程"><Form execute={execute} action="portfolio-save" fields={portfolioFields(data)} values={{ date: local(now), courseId: '', state: 'draft', type: '課程成果' }} label="新增歷程"/></Panel>}{search(['課程成果', '證照', '活動', '反思'])}{data.entries.filter(e => filter(`${e.title} ${e.content} ${e.tagsJson}`, e.type)).map(e => <Panel key={e.id} title={e.title}><Link href={`/portfolio/${e.id}`}>查看這筆歷程 →</Link><p>{e.type} · {show(e.date)} · {boolState(e.state)} · 僅本人可見</p><p className="preserve-lines">{e.content}</p><p>標籤：{JSON.parse(e.tagsJson).join('、') || '無'}</p>{e.url && <a href={e.url} target="_blank" rel="noopener noreferrer">作品連結（離站）</a>}<details><summary>編輯歷程</summary><Form key={e.version} execute={execute} action="portfolio-save" fixed={{ id: e.id, version: e.version }} fields={portfolioFields(data)} values={{ ...e, tags: JSON.parse(e.tagsJson).join(','), date: local(e.date), courseId: e.courseId ?? '' }}/></details><Act danger execute={execute} action="portfolio-delete" body={{ id: e.id, version: e.version }}>刪除歷程</Act></Panel>)}{!data.entries.length && <Empty>先記下第一份學習成果。</Empty>}</>}
  {view === 'leave' && data.requests && (
    <div style={{ fontSize: '1.1rem' }}>
@@ -708,7 +1813,106 @@ export function FeatureClient({ view, actor, initial, now,detail=false,detailId 
      {!data.requests.length && <Empty>尚無請假申請紀錄，填寫上方表單即可開始。</Empty>}
    </div>
  )}
- {view === 'review-leave' && data.reviews && <>{data.reviews.map(r => <Panel key={r.id} title={r.course.name}><p>{r.request.user.displayName} · {show(r.request.startAt)} 至 {show(r.request.endAt)} · {boolState(r.status)}／假單{boolState(r.request.state)}</p><p>{r.request.reason}</p><p>{r.request.proofNote}</p>{r.status === 'pending' && r.request.state === 'submitted' ? <Form execute={execute} action="leave-review" fixed={{ id: r.id, version: r.version }} fields={[select('decision', '本課程審核結果', [['approved', '通過'], ['rejected', '退回']]), { name: 'reason', label: '審核備註（退回必填至少3字）', type: 'textarea', max: 1000 }]} label="送出此課程的本站審核"/> : <p>{r.reason}</p>}</Panel>)}{!data.reviews.length && <Empty>目前沒有分配給你的審核項目。</Empty>}</>}
+ {view === 'review-leave' && data.reviews && (
+   <div style={{ fontSize: '1.12rem', display: 'grid', gap: '1.25rem' }}>
+     {data.reviews.map((r) => {
+       const cleanType = r.request.type.replace('（本站測試）', '');
+       const meta = parseLeaveMeta(r.request.proofNote);
+       return (
+         <section className="workspace-panel" key={r.id} style={{ padding: '1.5rem', margin: 0 }}>
+           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.65rem', marginBottom: '0.85rem' }}>
+             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+               <h2 style={{ fontSize: '1.55rem', margin: 0, color: '#0f172a' }}>{r.course.name}</h2>
+               <span style={leaveStateBadge(r.status)}>
+                 {boolState(r.status)}（假單{boolState(r.request.state)}）
+               </span>
+               {meta.badgeText && (
+                 <span
+                   style={{
+                     fontSize: '0.98rem',
+                     fontWeight: 700,
+                     padding: '0.26rem 0.78rem',
+                     borderRadius: '999px',
+                     backgroundColor: meta.hasExam ? '#fee2e2' : '#f1f5f9',
+                     color: meta.hasExam ? '#991b1b' : '#334155',
+                     border: meta.hasExam ? '1px solid #fca5a5' : '1px solid #cbd5e1',
+                   }}
+                 >
+                   {meta.badgeText}
+                 </span>
+               )}
+             </div>
+           </div>
+
+           <div
+             style={{
+               padding: '1.05rem 1.25rem',
+               borderRadius: '0.6rem',
+               backgroundColor: '#f8fafc',
+               border: '1px solid #cbd5e1',
+               marginBottom: '1.15rem',
+               display: 'grid',
+               gap: '0.5rem',
+             }}
+           >
+             <div style={{ fontSize: '1.16rem', fontWeight: 700, color: '#0f172a' }}>
+               申請學生：{r.request.user.displayName} · 假別：{cleanType}
+             </div>
+             <div style={{ fontSize: '1.12rem', fontWeight: 600, color: '#334155' }}>
+               請假時段：{show(r.request.startAt)} 至 {show(r.request.endAt)}
+             </div>
+             <p className="preserve-lines" style={{ fontSize: '1.14rem', color: '#1e293b', margin: '0.25rem 0 0', lineHeight: 1.55 }}>
+               <strong>請假事由：</strong>{r.request.reason}
+             </p>
+             {meta.cleanProof && (
+               <p style={{ fontSize: '1.1rem', color: '#475569', margin: '0.15rem 0 0' }}>
+                 <strong>證明備註：</strong>{meta.cleanProof}
+               </p>
+             )}
+           </div>
+
+           {r.status === 'pending' && r.request.state === 'submitted' ? (
+             <div style={{ fontSize: '1.14rem' }}>
+               <Form
+                 execute={execute}
+                 action="leave-review"
+                 fixed={{ id: r.id, version: r.version }}
+                 fields={[
+                   select('decision', '本課程審核結果', [
+                     ['approved', '通過'],
+                     ['rejected', '退回'],
+                   ]),
+                   {
+                     name: 'reason',
+                     label: '審核備註（退回必填至少 3 字）',
+                     type: 'textarea',
+                     max: 1000,
+                   },
+                 ]}
+                 label="送出此課程的本站審核"
+               />
+             </div>
+           ) : (
+             <div
+               style={{
+                 padding: '0.9rem 1.15rem',
+                 borderRadius: '0.55rem',
+                 backgroundColor: r.status === 'approved' ? '#f0fdf4' : '#fef2f2',
+                 border: r.status === 'approved' ? '1px solid #86efac' : '1px solid #fca5a5',
+                 fontSize: '1.12rem',
+                 fontWeight: 600,
+                 color: r.status === 'approved' ? '#166534' : '#991b1b',
+               }}
+             >
+               審核備註：{r.reason || '（無填寫備註）'}
+             </div>
+           )}
+         </section>
+       );
+     })}
+     {!data.reviews.length && <Empty>目前沒有分配給你的審核項目。</Empty>}
+   </div>
+ )}
  {view === 'reservations' && data.venues && <><AvailabilityForm venues={data.venues}/><Panel title="建立本站測試預約"><p>全部場地為本站測試空間，並非校方可用場地。時段最多8小時，僅能預約未來時間。</p><ul>{data.venues.map(v => <li key={v.id}>{v.name} · 容量{v.capacity}人 · {Math.floor(v.openStartMinute / 60)}:{String(v.openStartMinute % 60).padStart(2, '0')}–{Math.floor(v.openEndMinute / 60)}:{String(v.openEndMinute % 60).padStart(2, '0')} · {v.campus}</li>)}</ul><Form execute={execute} action="reserve" fields={[select('venueId', '測試場地', data.venues.map(v => [v.id, v.name])), text('title', '預約用途'), number('participants', '人數', 1, 500), date('startAt', '開始'), date('endAt', '結束')]} requestKey label="建立本站預約"/></Panel><Panel title="查詢已占用時段"><p>下列有效預約只顯示場地與時間，不公開預約者或用途。其餘開放時段可嘗試預約，送出時會再次檢查。</p>{search()}{data.busy?.filter(b => filter(data.venues?.find(v => v.id === b.venueId)?.name ?? '')).slice(0, 100).map((b, i) => <p key={i}>{data.venues?.find(v => v.id === b.venueId)?.name} · {show(b.startAt)}–{show(b.endAt)}</p>)}{!data.busy?.length && <Empty>目前沒有已占用的未來時段。</Empty>}</Panel><Panel title="我的預約">{data.reservations?.map(r => <article key={r.id} className="feature-item"><h3>{r.venue.name} · {r.title}</h3><p>{show(r.startAt)}–{show(r.endAt)} · {boolState(r.state)}</p>{r.state === 'active' && <Act execute={execute} action="reservation-cancel" body={{ id: r.id, version: r.version }}>取消此本站預約</Act>}</article>)}{!data.reservations?.length && <Empty />}</Panel></>}
  {view === 'feedback' && data.feedbacks && <><Panel title="新增本站回饋"><p>只有本站管理員可見，不會寄信或送交校方。</p><Form execute={execute} action="feedback-create" fields={[select('category', '分類', [['功能建議', '功能建議'], ['問題回報', '問題回報'], ['其他', '其他']]), text('title', '標題'), long('content', '內容')]} requestKey label="儲存本站回饋"/></Panel><Panel title="我的回饋歷史">{data.feedbacks.map(f => <article key={f.id} className="feature-item"><h3>{f.title} · {boolState(f.state)}</h3><p>{f.content}</p>{f.replies.map(r => <p key={r.id}>本站管理員 {r.authorLabel}：{r.content} · {show(r.createdAt)}</p>)}</article>)}{!data.feedbacks.length && <Empty />}</Panel></>}
  {view==='notifications'&&data.notifications&&<RecordList kind="notifications" initial={data.notifications} total={data.notificationTotal??0}/>}
@@ -890,5 +2094,3 @@ function CalendarMonth({ rows, month }: {
     rows: ReturnType<typeof calendarRows>;
     month: string;
 }) { const days = new Date(`${month}-01T00:00:00+08:00`); const offset = new Date(days.getTime() + 28800000).getUTCDay(); const [year, m] = month.split('-').map(Number); const count = new Date(Date.UTC(year, m, 0)).getUTCDate(); return <div className="month-scroll" role="region" aria-label="可水平捲動的月份日曆" tabIndex={0}><div className="month-grid">{['日', '一', '二', '三', '四', '五', '六'].map(d => <strong className="month-heading" key={d}>星期{d}</strong>)}{Array.from({ length: offset }, (_, i) => <div key={`blank-${i}`} aria-hidden="true"/>)}{Array.from({ length: count }, (_, i) => { const day = `${month}-${String(i + 1).padStart(2, '0')}`; const events = rows.filter(r => calendarOnDay(r.startAt,r.endAt,day)); return <section className="month-cell" key={day}><h3>{i + 1}日</h3>{events.map(e => <details key={e.id}><summary>{e.category} · {e.title}</summary><p>{show(e.startAt)}</p><p>{e.description}</p><p>編輯個人事件請切換清單。</p></details>)}</section>; })}</div></div>; }
-
-const learningResourceFields:Field[]=[select('type','內容類型',[['ANNOUNCEMENT','本站課程公告'],['MATERIAL','本站教材連結']]),text('title','內容標題'),long('content','內容說明'),{name:'url',label:'HTTPS教材或作品網址（可留空）',type:'url',max:2000},check('published','發布至本站修課學生')];

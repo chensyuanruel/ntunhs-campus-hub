@@ -1954,26 +1954,30 @@ function LeaveSubmit({
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
 
-    async function checkAffectedCourses() {
-        setLoading(true);
-        setError('');
-        try {
-            const p = new URLSearchParams({ view: 'affected', start, end });
-            const r = await fetch(`/api/workspace?${p}`);
-            const data = await r.json();
-            if (!r.ok) throw new Error(data.error?.message);
-            setCourses(data.courses);
-            setSelected(data.courses.map((c: { id: string }) => c.id));
-        } catch (e) {
-            setError(e instanceof Error ? e.message : '比對受影響課程失敗');
-        } finally {
-            setLoading(false);
-        }
-    }
-
+    const [refreshKey, setRefreshKey] = useState(0);
     useEffect(() => {
-        void checkAffectedCourses();
-    }, [start, end]);
+        const controller = new AbortController();
+        const params = new URLSearchParams({ view: 'affected', start, end });
+        fetch(`/api/workspace?${params}`, { signal: controller.signal })
+            .then(async response => {
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error?.message ?? '比對受影響課程失敗');
+                return data;
+            })
+            .then(data => {
+                setCourses(data.courses);
+                setSelected(data.courses.map((course: { id: string }) => course.id));
+                setError('');
+                setLoading(false);
+            })
+            .catch(error => {
+                if (!controller.signal.aborted) {
+                    setError(error instanceof Error ? error.message : '比對受影響課程失敗');
+                    setLoading(false);
+                }
+            });
+        return () => controller.abort();
+    }, [start, end, refreshKey]);
 
     return (
         <div
@@ -1992,7 +1996,7 @@ function LeaveSubmit({
                     type="button"
                     className="subtle-button"
                     disabled={loading}
-                    onClick={() => void checkAffectedCourses()}
+                    onClick={() => { setLoading(true); setRefreshKey(value => value + 1); }}
                     style={{ fontSize: '0.98rem', padding: '0.35rem 0.75rem' }}
                 >
                     {loading ? '比對中…' : '重新比對課表'}

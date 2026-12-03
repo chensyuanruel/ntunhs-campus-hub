@@ -11,7 +11,7 @@ import { NOTICE } from "@/lib/constants";
 
 type PlanView = Awaited<ReturnType<typeof listPlans>>[number];
 type AutoEnrollItemResult = {
-  status: "verified_success" | "verified_rejected";
+  status: "simulated_success" | "simulated_rejected";
   reason: string;
   isWaitlist?: boolean;
   code?: string;
@@ -31,12 +31,12 @@ type WaitlistCourseItem = {
   meetings: { weekday: number; startMinute: number; endMinute: number }[];
 };
 
-const KEYS = {
-  window: "ntunhs_enroll_window",
-  waitlist: "ntunhs_waitlist_courses",
-  override: "ntunhs_pre_override_v2",
-  results: "ntunhs_auto_enroll_results",
-};
+function storageKeys(userId: string) { return {
+  window: `ntunhs:v3:${encodeURIComponent(userId)}:window`,
+  waitlist: `ntunhs:v3:${encodeURIComponent(userId)}:waitlist`,
+  override: `ntunhs:v3:${encodeURIComponent(userId)}:override`,
+  results: `ntunhs:v3:${encodeURIComponent(userId)}:results`,
+}; }
 
 const pill = (bg: string, color: string, radius = "999px"): CSSProperties => ({
   fontSize: "0.88rem",
@@ -117,16 +117,19 @@ async function call(url: string, method = "GET", body?: unknown) {
 }
 
 export function CourseActions({
+  userId,
   courseId,
   student,
   initialPlans,
   initialFavorite,
 }: {
+  userId: string;
   courseId: string;
   student: boolean;
   initialPlans: { id: string; name: string; version: number }[];
   initialFavorite: boolean;
 }) {
+  const KEYS = storageKeys(userId);
   const [plans, setPlans] = useState(initialPlans),
     [selected, setSelected] = useState(initialPlans[0]?.id ?? ""),
     [favorite, setFavorite] = useState(initialFavorite),
@@ -137,8 +140,11 @@ export function CourseActions({
     [warnings, setWarnings] = useState<string[]>([]);
 
   useEffect(() => {
-    setInWaitlist(readStorage<WaitlistCourseItem[]>(KEYS.waitlist, []).some((x) => x.courseId === courseId));
-  }, [courseId]);
+    const refresh = () => setInWaitlist(readStorage<WaitlistCourseItem[]>(KEYS.waitlist, []).some((x) => x.courseId === courseId));
+    const timer = window.setTimeout(refresh, 0);
+    window.addEventListener("storage", refresh);
+    return () => { window.clearTimeout(timer); window.removeEventListener("storage", refresh); };
+  }, [courseId, KEYS.waitlist]);
 
   function toggleWaitlist() {
     setBusy(true);
@@ -181,7 +187,7 @@ export function CourseActions({
           },
         ]);
         setInWaitlist(true);
-        setMessage("已加入「候補／考慮名單」！不必放進正式課表，搶課時可直接一鍵遞補加選。");
+        setMessage("已加入「候補／考慮名單」！僅保存在目前帳號的瀏覽器中，不代表正式候補或實際選課。");
       }
     } catch {
       setError("候補名單操作失敗，請稍後重試。");
@@ -305,14 +311,17 @@ export function CourseActions({
 }
 
 export function PlannerClient({
+  userId,
   initialPlans,
   terms,
   initialSelected,
 }: {
+  userId: string;
   initialPlans: PlanView[];
   terms: { id: string; name: string }[];
   initialSelected?: string;
 }) {
+  const KEYS = storageKeys(userId);
   const [plans, setPlans] = useState(initialPlans),
     [selected, setSelected] = useState(
       initialSelected && initialPlans.some((p) => p.id === initialSelected)
@@ -336,14 +345,16 @@ export function PlannerClient({
   const plan = plans.find((p) => p.id === selected);
 
   useEffect(() => {
-    setNow(new Date());
     const timer = window.setInterval(() => setNow(new Date()), 1000);
+    const loadTimer = window.setTimeout(() => {
+    setNow(new Date());
     setOverrideMap(readStorage(KEYS.override, {}));
     setEnrollResults(readStorage(KEYS.results, {}));
     setEnrollWindow(readStorage(KEYS.window, null));
     setWaitlist(readStorage(KEYS.waitlist, []));
-    return () => window.clearInterval(timer);
-  }, []);
+    }, 0);
+    return () => { window.clearInterval(timer); window.clearTimeout(loadTimer); };
+  }, [KEYS.override, KEYS.results, KEYS.window, KEYS.waitlist]);
 
   const isCoursePre = (planId: string, item: PlanView["items"][number]) =>
     typeof overrideMap[planId]?.[item.courseId] === "boolean"
@@ -444,8 +455,8 @@ export function PlannerClient({
           (w) => w.includes(item.course.name) && (w.includes("滿額") || w.includes("名額"))
         );
         items[item.courseId] = isFull
-          ? { status: "verified_rejected", reason: "校方系統核對：該時段名額已滿，未中選（可從下方候補名單一鍵遞補）" }
-          : { status: "verified_success", reason: "校方系統核對：已成功加選並寫入正式課表" };
+          ? { status: "simulated_rejected", reason: "本站模擬：課程快照顯示可能滿額，並非校方即時結果" }
+          : { status: "simulated_success", reason: "本站模擬完成；未送交校方、未寫入正式課表" };
       });
       const next = { ...enrollResults, [plan.id]: { submittedAt: timeStr, items } };
       setEnrollResults(next);
@@ -460,15 +471,14 @@ export function PlannerClient({
     setError("");
     setMessage("");
     try {
+      if (plan.status !== "draft") throw new Error("只有草稿方案可加入候補課程；請先複製為草稿。");
       if (plan.status === "draft") {
-        try {
-          const data = await call(`/api/plans/${plan.id}`, "PATCH", {
+        const data = await call(`/api/plans/${plan.id}`, "PATCH", {
             operation: "add",
             courseId: wItem.courseId,
             version: plan.version,
           });
-          setPlans((prev) => prev.map((p) => (p.id === plan.id ? data.plan : p)));
-        } catch {}
+        setPlans((prev) => prev.map((p) => (p.id === plan.id ? data.plan : p)));
       }
       const timeStr = formatClockSeconds(new Date());
       const existing = enrollResults[plan.id] ?? { submittedAt: timeStr, items: {} };
@@ -479,8 +489,8 @@ export function PlannerClient({
           items: {
             ...existing.items,
             [wItem.courseId]: {
-              status: "verified_success" as const,
-              reason: "校方系統核對：已成功加選並寫入正式課表",
+              status: "simulated_success" as const,
+              reason: "本站模擬完成；未送交校方、未寫入正式課表",
               isWaitlist: true,
               code: wItem.code,
               name: wItem.name,
@@ -492,7 +502,9 @@ export function PlannerClient({
       };
       setEnrollResults(next);
       writeStorage(KEYS.results, next);
-      setMessage(`已遞補加選「${wItem.name}」（候補課程）並核對成功！`);
+      setMessage(`已將「${wItem.name}」加入本站草稿方案；未送交校方。`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "加入本站方案失敗；未產生成功結果。");
     } finally {
       setEnrolling(false);
     }
@@ -509,7 +521,7 @@ export function PlannerClient({
   function checkWaitlistConflict(wItem: WaitlistCourseItem): string | null {
     if (!plan || !wItem.meetings.length) return null;
     for (const item of plan.items) {
-      if (item.courseId === wItem.courseId || currentResult?.items[item.courseId]?.status === "verified_rejected")
+      if (item.courseId === wItem.courseId || currentResult?.items[item.courseId]?.status === "simulated_rejected")
         continue;
       for (const m of item.course.meetings) {
         for (const wm of wItem.meetings) {
@@ -792,7 +804,7 @@ export function PlannerClient({
                             </Link>
                             <span style={pill("#f1f5f9", "#475569", "0.35rem")}>{isElective ? "選修" : "必修"}</span>
                             <span style={isPre ? pill("#e0e7ff", "#3730a3") : pill("#dcfce7", "#166534")}>
-                              {isPre ? "校方已預選必修" : "待一鍵加選"}
+                              {isPre ? "本站標記的預選必修" : "待一鍵加選"}
                             </span>
                           </div>
                           <p style={{ fontSize: "1.02rem", marginTop: "0.25rem" }}>
@@ -817,7 +829,7 @@ export function PlannerClient({
                             disabled={busy || enrolling}
                             onClick={() => togglePre(plan.id, item)}
                           >
-                            {isPre ? "改為待一鍵加選" : "標記為校方已預選必修"}
+                            {isPre ? "改為待一鍵加選" : "標記為本站標記的預選必修"}
                           </button>
                           <button
                             className="subtle-button"
@@ -929,15 +941,15 @@ export function PlannerClient({
                   </div>
 
                   <p style={{ fontSize: "1.05rem", color: "#1e293b", marginTop: "0.85rem" }}>
-                    系統已自動過濾 <strong>{preCourses.length}</strong> 門校方已預選必修，以下為本次加選課程明細（共{" "}
+                    系統已自動過濾 <strong>{preCourses.length}</strong> 門本站標記的預選必修，以下為本次加選課程明細（共{" "}
                     <strong>{totalEnrollingCount}</strong> 門）：
                   </p>
 
                   <div style={{ marginTop: "0.75rem", display: "flex", flexDirection: "column", gap: "0.6rem" }}>
                     {coursesToAdd.map((item) => {
                       const res = currentResult?.items[item.courseId];
-                      const isOk = res?.status === "verified_success";
-                      const isRejected = res?.status === "verified_rejected";
+                      const isOk = res?.status === "simulated_success";
+                      const isRejected = res?.status === "simulated_rejected";
                       return (
                         <div
                           key={`enroll-queue-${item.id}`}
@@ -993,7 +1005,7 @@ export function PlannerClient({
                                 : pill("#f0fdfa", "#0f766e")
                             }
                           >
-                            {isOk ? "核對成功" : isRejected ? "核對拒絕" : "選修・待加選"}
+                            {isOk ? "模擬完成" : isRejected ? "模擬未通過" : "選修・待加選"}
                           </span>
                         </div>
                       );
@@ -1029,7 +1041,7 @@ export function PlannerClient({
                               {res.reason}
                             </div>
                           </div>
-                          <span style={pill("#dcfce7", "#166534")}>核對成功</span>
+                          <span style={pill("#dcfce7", "#166534")}>模擬完成</span>
                         </div>
                       ))}
                   </div>
@@ -1043,10 +1055,10 @@ export function PlannerClient({
                       style={{ fontSize: "1.12rem", padding: "0.75rem 1.35rem", fontWeight: 700 }}
                     >
                       {enrolling
-                        ? "正在向校方系統送出加選申請…"
+                        ? "正在產生本站模擬結果…"
                         : currentResult
-                        ? `已於 ${currentResult.submittedAt} 完成一鍵加選`
-                        : `一鍵加選（${coursesToAdd.length} 門）`}
+                        ? `已於 ${currentResult.submittedAt} 完成本站模擬`
+                        : `模擬加選（${coursesToAdd.length} 門）`}
                     </button>
                     <a
                       className="subtle-button"
@@ -1088,7 +1100,7 @@ export function PlannerClient({
                         {waitlist.map((wItem) => {
                           const conflictMsg = checkWaitlistConflict(wItem);
                           const isAdded =
-                            currentResult?.items[wItem.courseId]?.status === "verified_success" ||
+                            currentResult?.items[wItem.courseId]?.status === "simulated_success" ||
                             plan.items.some((i) => i.courseId === wItem.courseId);
                           return (
                             <div
@@ -1461,10 +1473,13 @@ export function TimetableClient({
 }
 
 export function RulesForm({
+  userId,
   initial,
 }: {
+  userId: string;
   initial: { version: number; maxCredits: number; conflictMode: string; capacityMode: string; prerequisiteMode: string };
 }) {
+  const KEYS = storageKeys(userId);
   const [rules, setRules] = useState(initial),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -1474,19 +1489,22 @@ export function RulesForm({
     [windowMessage, setWindowMessage] = useState("");
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     const saved = readStorage<EnrollWindowConfig | null>(KEYS.window, null);
     if (saved) {
       setStageName(saved.stageName || "115-1 網路初選第一階段");
       setOpenAt(saved.openAt || "");
     }
-  }, []);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [KEYS.window]);
 
   function saveEnrollWindow() {
     const payload: EnrollWindowConfig = { stageName: stageName.trim(), openAt };
     writeStorage(KEYS.window, payload);
     setWindowMessage(
       openAt
-        ? `已更新開放選課時間：${payload.stageName}（${formatDateTimeDisplay(openAt)}），學生端頁面將同步顯示。`
+        ? `已更新開放選課時間：${payload.stageName}（${formatDateTimeDisplay(openAt)}），僅保存在本瀏覽器、目前管理帳號；不會同步至學生帳號。`
         : "已清除開放選課時間限制。"
     );
     setTimeout(() => setWindowMessage(""), 4000);

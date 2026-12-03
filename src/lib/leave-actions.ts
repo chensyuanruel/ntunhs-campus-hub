@@ -3,7 +3,7 @@ import { db } from "./db";
 import { AppError, requireRole, type Actor } from "./security";
 import { dateSchema, validRange, versionCheck, own, audit, notify } from "./action-support";
 import { meetingOccurrences, intersects } from "./course-time";
-const saveSchema = z.object({ id: z.string().optional(), version: z.number().int().positive().optional(), type: z.enum(["事假", "病假", "公假", "生理假", "心理健康假", "喪假", "產假", "育嬰假"]), startAt: dateSchema, endAt: dateSchema, reason: z.string().trim().min(5).max(1000), proofNote: z.string().max(500), requestKey: z.string().uuid() }).strict();
+const saveSchema = z.object({ id: z.string().optional(), version: z.number().int().positive().optional(), type: z.enum(["事假（本站測試）", "病假（本站測試）", "其他（本站測試）", "事假", "病假", "公假", "生理假", "心理健康假", "喪假", "產假", "育嬰假"]), startAt: dateSchema, endAt: dateSchema, reason: z.string().trim().min(5).max(1000), proofNote: z.string().max(500), requestKey: z.string().uuid() }).strict();
 export async function affectedCourses(actor: Actor, start: Date, end: Date) { requireRole(actor, ["STUDENT"]); validRange(start, end); const courses = await db.course.findMany({ where: { enrollments: { some: { userId: actor.id } } }, include: { term: true, meetings: true, teaching: { include: { teacher: { select: { id: true, displayName: true, active: true,role:true } } } } } }); return courses.filter(c => c.meetings.some(m => meetingOccurrences(m, c.term).some(t => intersects(start, end, t.start, t.end)))); }
 export async function saveLeave(actor: Actor, input: unknown) {
     requireRole(actor, ["STUDENT"]);

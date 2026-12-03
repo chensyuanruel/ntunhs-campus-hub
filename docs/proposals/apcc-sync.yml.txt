@@ -1,0 +1,41 @@
+# PROPOSAL ONLY — requires owner approval and the named Site service secret.
+# No checkout, no PR artifact execution, no pull_request_target, no GitHub write token.
+name: APCC Trusted Sync
+on:
+  workflow_run:
+    workflows: ['APCC Quality']
+    types: [completed]
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: apcc-trusted-sync
+  cancel-in-progress: false
+jobs:
+  synchronize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Refresh server-owned GitHub snapshot
+        env:
+          SITE_SERVICE_TOKEN: ${{ secrets.APCC_SITE_SERVICE_TOKEN }}
+        shell: python
+        run: |
+          import json, os, urllib.request
+          token = os.environ.get('SITE_SERVICE_TOKEN')
+          if not token:
+              raise SystemExit('BLOCKED: APCC_SITE_SERVICE_TOKEN is not configured')
+          origin = 'https://ntunhs-ai-project-control.lemonycloud1.chatgpt.site'
+          request = urllib.request.Request(origin + '/api/sync', data=b'{}', method='POST', headers={
+              'Content-Type': 'application/json', 'Origin': origin,
+              'OAI-Sites-Authorization': 'Bearer ' + token,
+          })
+          with urllib.request.urlopen(request, timeout=180) as response:
+              state = json.load(response)
+          print(json.dumps({'syncedAt': state.get('syncedAt'), 'partial': state.get('stale')}))
+          if state.get('stale'):
+              raise SystemExit('BLOCKED: partial source coverage')
+# Never pass this credential to the untrusted PR test job or a browser bundle.
+# No automatic merge/deploy is included. Source validation is handled server-side.

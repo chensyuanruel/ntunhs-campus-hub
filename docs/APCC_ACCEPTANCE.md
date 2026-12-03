@@ -22,7 +22,7 @@
 | AI／自動化實際紀錄 | PASS | APCC持久sync_started／sync_finished及本機測試log；明示無Codex即時遙測 |
 | 真實測試結果 | PASS | 原PR45/48；修正版49/49；APCC16；管理腳本15；未將blocked算通過 |
 | 失敗與阻礙 | PASS | 原PR lint與test失敗、Next安全警示、API403均保留 |
-| 正式網站可開啟 | PASS | Sites public設定；支援的服務存取14檔HTTP200；另需一般瀏覽器驗證 |
+| 正式網站可開啟 | PASS | Sites public設定；支援的服務存取14檔HTTP200；本輪亦以瀏覽器開啟首頁成功 |
 | 可操作PR／Staging預覽 | BLOCKED | 無遠端持久主機；Next dev安全警示中止；localhost不算公開網址 |
 | 校園更新前後真實截圖 | BLOCKED | 實際瀏覽器嘗試ECONNREFUSED；未生成假圖。APCC桌機／手機截圖已取得 |
 | 正式網站實際版本 | BLOCKED | 3個非HTML資產hash吻合；HTML經平台處理，無版本標記，不能宣稱全站SHA已證實 |
@@ -58,3 +58,12 @@ APCC沿用既有Sites／R2，查GitHub API；匿名呼叫有額度，已實作�
 ## 自動審查紀錄
 
 拒絕批量嵌入原始測試資產及新增資產端點，理由為可能持久暴露敏感測試資料；已改為本機保存。另一次封裝因舊SHA／過期憑證被阻擋，已先固定7a5d293並重新測試、更新同一Site的短期憑證，不繞過版本檢查。
+
+## APCC 雲端最終驗證
+
+- 發布識別碼：`appgprj_6b11b73fdea481919ab2c606c05c7da2~appgdep_70079741256c8191a44a732d1dbd31b9`。
+- 來源7a5d293；實際回應版本 `source-sha256-7011442e76d6e1a45a86906c66af40cd78019231df37657ae8456c46b91b7168`，與本機同一來源／UI／整理後報告的雜湊吻合。
+- `/api/health`：支援的服務存取200、storage=true；匿名403；跨Origin同步403。
+- `/api/sync`：200；再次讀取 `/api/state` 保存完整四張PR（含Fork PR1、PR2、PR3、PR4），所有來源coverage PASS。GitHub同步時間2026-12-04 03:55:09 Asia/Taipei。
+- 稽核事件與快照在新版本仍保留，證明使用既有持久儲存。瀏覽器一般持有人登入仍待人工，服務存取不冒充登入驗收。
+- 平台送出時回報pending；以上是後續實際服務／版本驗證，沒有把送出狀態當成功。

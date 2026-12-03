@@ -6,4 +6,4 @@
 
 原PR1：typecheck PASS、lint FAIL、45/48 tests、build BLOCKED。PR3：typecheck／lint PASS，49 tests PASS；build與dev持續被Next安全警示中止，E2E／校園前後截圖BLOCKED。不能因程式已編譯部分路由而稱建置成功。
 
-APCC本輪16個後端／同步／門檻測試PASS；手機版QA曾發現頁尾版本hash溢位，修正後須重新驗證。雲端同步原先不支援redirect:error，本輪修成manual且拒絕跟隨轉址。
+APCC本輪16個後端／同步／門檻測試PASS；手機版QA曾發現頁尾版本hash溢位，修正後20個手機／桌面場景已重新驗證通過。雲端同步原先不支援redirect:error，本輪修成manual且拒絕跟隨轉址。

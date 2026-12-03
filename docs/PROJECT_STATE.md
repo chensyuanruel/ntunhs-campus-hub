@@ -8,3 +8,5 @@ PR #1：外部 Fork、Open、Head `3100793a80c01d2a1c49b8d8552c9e96d55b4cdc`，5
 PR #2：C2／CI 提案，未合併、未啟用 CI。PR #3：保留 PR #1 全部歷史的修正版，Head `7fc890d`，Draft；Lint、TypeScript、49 tests 通過，build/dev 安全警示仍阻擋。所有數字皆為本輪快照，下一次需重查。
 
 機器資料：`apcc/PROJECT_STATE.json`。即時 GitHub 狀態以控制中心伺服器同步結果為準，不以本文件取代。
+
+APCC已驗證新來源7a5d293在雲端執行，儲存與完整GitHub同步通過，包含4張PR；管理者瀏覽器登入仍待人工。管理基礎提案為PR #4，沒有啟用CI或自動合併。

@@ -10,4 +10,4 @@ APCC獨立Sites來源已取回 /private/tmp/apcc-existing/.sites-checkout，專�
 
 本機證據 /private/tmp/apcc-run-evidence；不可批量上傳。APCC服務憑證只在工具記憶體，不存檔。若登入尚未完成，請擁有者在私人APCC頁使用自己的Sites持有人帳號登入。
 
-優先：核對雲端同步修復、取得CI／安全升級批准、完成安全修補後重跑E2E及前後畫面、選擇已有持久主機提供真實Staging。不要直接合併PR1。
+優先：APCC雲端同步修復已驗證，需取得CI／安全升級批准、完成安全修補後重跑E2E及前後畫面、選擇已有持久主機提供真實Staging。不要直接合併PR1。

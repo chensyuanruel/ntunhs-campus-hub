@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-03T19:55:13.249415+00:00",
+  "repository": "chensyuanruel/ntunhs-campus-hub",
+  "baseSha": "6ec67951bfa7d8c9d3fa20fdc703af0932fe7c82",
+  "pr1": {
+    "headSha": "3100793a80c01d2a1c49b8d8552c9e96d55b4cdc",
+    "state": "Open",
+    "risk": "HIGH",
+    "decision": "Blocked"
+  },
+  "repair": {
+    "branch": "codex/pr1-compatibility-fixes",
+    "headSha": "7fc890d8bf6d265f0aaae19fe821c7978805b241",
+    "pr": 3,
+    "status": "Draft",
+    "tests": {
+      "passed": 49,
+      "failed": 0
+    },
+    "build": "BLOCKED"
+  },
+  "apcc": {
+    "siteId": "appgprj_6b11b73fdea481919ab2c606c05c7da2",
+    "url": "https://ntunhs-ai-project-control.lemonycloud1.chatgpt.site",
+    "audience": "owner-private",
+    "sourceSha": "7a5d293c5be2489b4821c6db18e3fc5d8577f48a",
+    "versionId": "appgprj_6b11b73fdea481919ab2c606c05c7da2~appgver_b639a6e0e2888191b4d85338131db322",
+    "deploymentId": "appgprj_6b11b73fdea481919ab2c606c05c7da2~appgdep_70079741256c8191a44a732d1dbd31b9",
+    "deploymentStatus": "runtime-verified",
+    "runtimeVerification": "PASS",
+    "platformReportedStatusAtSubmission": "pending",
+    "runtimeVersion": "source-sha256-7011442e76d6e1a45a86906c66af40cd78019231df37657ae8456c46b91b7168",
+    "runtimeCheckedAt": "2026-12-03T19:55:13.249415+00:00",
+    "lastGithubSync": "2026-12-03T19:55:09.532Z",
+    "openPrCount": 4
+  },
+  "automation": {
+    "ci": "Awaiting Approval",
+    "autoMerge": "Blocked",
+    "aiRuntime": "not configured",
+    "backgroundAI": "idle"
+  },
+  "evidenceDirectory": "/private/tmp/apcc-run-evidence",
+  "liveSource": "GitHub REST API; APCC server snapshot",
+  "managementPr": 4
+}

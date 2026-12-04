@@ -58,3 +58,6 @@ __pycache__/
 /.next-test/
 
 .local-deploy/
+
+# Private APCC synchronization state and append-only local audit
+.apcc-state/

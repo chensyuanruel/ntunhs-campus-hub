@@ -75,3 +75,12 @@ Session使用隨機32bytes憑證，資料庫僅存雜湊；正式Cookie為Secure
 私人部署使用 `deploy/Dockerfile`、`deploy/compose.yaml` 與 Caddy，資料放在持久 volume。全新的私人環境使用 `npm run private:init`，不建立示範帳號或練習資料；第一位獨立管理員由 `npm run private:admin` 接收標準輸入建立。完整逐步文件在 [朋友連線部署方案](docs/private-deployment.md)。
 
 `npm run test:deploy` 驗證新庫、私人初始化、管理員、備份輪替及 Compose 設定；需要 Docker Compose 用戶端，不必啟動引擎。**Docker 映像實際建置、遠端 HTTPS 及主機驗收尚未執行。** 目前沒有購買網域、主機或建立遠端網址。
+
+## AI Project Control Center 與 C2
+
+私人控制中心：https://ntunhs-ai-project-control.lemonycloud1.chatgpt.site 。這是獨立管理應用，與校園使用者登入及資料庫隔離。
+
+先讀 [目前狀態](docs/PROJECT_STATE.md)、[接續入口](docs/HANDOFF.md)、[C2政策](docs/C2_AUTONOMY_POLICY.md) 與 [阻礙](docs/BLOCKERS.md)。
+`node scripts/apcc-sync.mjs` 可同步所有 GitHub PR（包含 Fork）與分支、提交、Issues、CI及部署；本機輸出位於被忽略的 `.apcc-state`，資料不完整會返回非零。
+`node --test tests/apcc-policy.test.mjs tests/apcc-sync.test.mjs` 驗證管理門檻與同步失敗處理。
+CI提案仍未啟用；沒有背景AI、自動合併或完整系統遠端Staging的啟用宣告。

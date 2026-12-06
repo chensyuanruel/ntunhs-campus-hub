@@ -1419,49 +1419,88 @@ function Form({ action, fields, values = {}, fixed = {}, label = '儲存本站�
         }
     }
 
+    // 將連續的 checkbox 欄位合併成同一列橫向並排，避免兩欄網格錯位
+    const renderedItems: ReactNode[] = [];
+    for (let i = 0; i < fields.length; i++) {
+        const f = fields[i];
+        if (f.type === 'checkbox') {
+            const group: Field[] = [f];
+            while (i + 1 < fields.length && fields[i + 1].type === 'checkbox') {
+                group.push(fields[i + 1]);
+                i++;
+            }
+            renderedItems.push(
+                <div
+                    key={group.map((g) => g.name).join('-')}
+                    style={{
+                        gridColumn: '1 / -1',
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        justifyContent: 'flex-start',
+                        gap: '2rem',
+                        paddingTop: '0.2rem',
+                        paddingBottom: '0.2rem',
+                    }}
+                >
+                    {group.map((g) => (
+                        <label
+                            key={g.name}
+                            htmlFor={`${prefix}-${g.name}`}
+                            style={{
+                                display: 'inline-flex',
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: '0.55rem',
+                                cursor: 'pointer',
+                                margin: 0,
+                                fontWeight: 600,
+                                whiteSpace: 'nowrap',
+                            }}
+                        >
+                            <input
+                                id={`${prefix}-${g.name}`}
+                                type="checkbox"
+                                name={g.name}
+                                defaultChecked={Boolean(values[g.name])}
+                                style={{ width: '1.18rem', height: '1.18rem', margin: 0, flexShrink: 0 }}
+                            />
+                            <span>{g.label}</span>
+                        </label>
+                    ))}
+                </div>,
+            );
+        } else {
+            renderedItems.push(
+                <div
+                    className="feature-field"
+                    key={f.name}
+                    style={{
+                        display: 'grid',
+                        gap: '0.2rem',
+                        margin: 0,
+                        ...(f.type === 'textarea' ? { gridColumn: '1 / -1' } : {}),
+                    }}
+                >
+                    <label htmlFor={`${prefix}-${f.name}`} style={{ fontWeight: 700, margin: 0 }}>{f.label}</label>
+                    {f.type === 'textarea' ? (
+                        <textarea id={`${prefix}-${f.name}`} name={f.name} required={f.required} maxLength={f.max} defaultValue={String(values[f.name] ?? '')} rows={4} />
+                    ) : f.type === 'select' ? (
+                        <select id={`${prefix}-${f.name}`} name={f.name} defaultValue={String(values[f.name] ?? f.options?.[0]?.[0] ?? '')} required={f.required}>
+                            {f.options?.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                        </select>
+                    ) : (
+                        <input id={`${prefix}-${f.name}`} name={f.name} type={f.type ?? 'text'} required={f.required} min={f.min} max={f.type === 'number' ? f.max : undefined} maxLength={f.type === 'number' ? undefined : f.max} defaultValue={String(values[f.name] ?? '')} />
+                    )}
+                </div>,
+            );
+        }
+    }
+
     return (
         <form className="feature-form" onSubmit={submit} onChange={() => { key.current = ''; }}>
             <fieldset disabled={busy} style={{ rowGap: '0.75rem' }}>
-                {fields.map(f => (
-                    <div
-                        className="feature-field"
-                        key={f.name}
-                        style={
-                            f.type === 'checkbox'
-                                ? { display: 'flex', alignItems: 'center', margin: 0 }
-                                : { display: 'grid', gap: '0.2rem', margin: 0, ...(f.type === 'textarea' ? { gridColumn: '1 / -1' } : {}) }
-                        }
-                    >
-                        {f.type === 'checkbox' ? (
-                            <label
-                                htmlFor={`${prefix}-${f.name}`}
-                                style={{ display: 'inline-flex', flexDirection: 'row', alignItems: 'center', gap: '0.55rem', cursor: 'pointer', margin: 0, fontWeight: 600 }}
-                            >
-                                <input
-                                    id={`${prefix}-${f.name}`}
-                                    type="checkbox"
-                                    name={f.name}
-                                    defaultChecked={Boolean(values[f.name])}
-                                    style={{ width: '1.15rem', height: '1.15rem', margin: 0, flexShrink: 0 }}
-                                />
-                                <span>{f.label}</span>
-                            </label>
-                        ) : (
-                            <>
-                                <label htmlFor={`${prefix}-${f.name}`} style={{ fontWeight: 700, margin: 0 }}>{f.label}</label>
-                                {f.type === 'textarea' ? (
-                                    <textarea id={`${prefix}-${f.name}`} name={f.name} required={f.required} maxLength={f.max} defaultValue={String(values[f.name] ?? '')} rows={4} />
-                                ) : f.type === 'select' ? (
-                                    <select id={`${prefix}-${f.name}`} name={f.name} defaultValue={String(values[f.name] ?? f.options?.[0]?.[0] ?? '')} required={f.required}>
-                                        {f.options?.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-                                    </select>
-                                ) : (
-                                    <input id={`${prefix}-${f.name}`} name={f.name} type={f.type ?? 'text'} required={f.required} min={f.min} max={f.type === 'number' ? f.max : undefined} maxLength={f.type === 'number' ? undefined : f.max} defaultValue={String(values[f.name] ?? '')} />
-                                )}
-                            </>
-                        )}
-                    </div>
-                ))}
+                {renderedItems}
                 <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-start' }}>
                     <button className="button">{busy ? '儲存中…' : label}</button>
                 </div>
@@ -1507,7 +1546,15 @@ export function FeatureClient({ view, actor, initial, now,detail=false,detailId 
         const result = await r.json();
         if (!r.ok)
             throw new Error(result.error?.message ?? '暫時無法完成，請稍後重試。');
-        setMessage(result.message);
+        const customSuccessMap: Record<string, string> = {
+            'teacher-assign': body.assigned ? '已成功指派本站測試教師至該課程！' : '已移除該課程的本站測試教師指派。',
+            'course-admin': '課程維護資料與上架狀態已儲存！',
+            'course-import': '課程批次匯入完成！',
+        };
+        setMessage(customSuccessMap[action] ?? result.message);
+        if (typeof window !== 'undefined') {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
         if (result.result?.signedOut) {
             router.push('/login');
             router.refresh();
@@ -1522,6 +1569,9 @@ export function FeatureClient({ view, actor, initial, now,detail=false,detailId 
     }
     catch (e) {
         setError(e instanceof Error ? e.message : '操作失敗');
+        if (typeof window !== 'undefined') {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
         throw e;
     } };
     const filter = (title: string, kind = '') => (!q || title.toLowerCase().includes(q.toLowerCase())) && (!category || kind === category);
@@ -1602,12 +1652,21 @@ export function FeatureClient({ view, actor, initial, now,detail=false,detailId 
     return <>
       <div className="feature-links" style={{ gap: '0.6rem', marginBottom: '1rem' }}>
         <Link href="/dashboard" style={navLinkStyle}>個人摘要</Link>
-        <Link href="/courses" style={navLinkStyle}>公開課程</Link>
-        <Link href="/learning" style={navLinkStyle}>{actor?.role === 'TEACHER' ? '出題與批改作業' : '作業學習'}</Link>
-        {actor?.role === 'TEACHER' ? (
-          <Link href="/review/leave" style={navLinkStyle}>學生請假審核</Link>
+        {actor?.role === 'ADMIN' ? (
+          <>
+            <Link href="/admin" style={navLinkStyle}>管理工作區</Link>
+            <Link href="/courses" style={navLinkStyle}>公開課程</Link>
+          </>
+        ) : actor?.role === 'TEACHER' ? (
+          <>
+            <Link href="/courses" style={navLinkStyle}>公開課程</Link>
+            <Link href="/learning" style={navLinkStyle}>出題與批改作業</Link>
+            <Link href="/review/leave" style={navLinkStyle}>學生請假審核</Link>
+          </>
         ) : (
           <>
+            <Link href="/courses" style={navLinkStyle}>公開課程</Link>
+            <Link href="/learning" style={navLinkStyle}>作業學習</Link>
             <Link href="/portfolio" style={navLinkStyle}>學習歷程</Link>
             <Link href="/leave" style={navLinkStyle}>本站請假</Link>
           </>
@@ -1616,7 +1675,49 @@ export function FeatureClient({ view, actor, initial, now,detail=false,detailId 
         <Link href="/portal" style={navLinkStyle}>官方入口</Link>
         <Link href="/sync" style={navLinkStyle}>本站同步</Link>
       </div>
-      {error && <p role="alert" className="form-error">{error} 請保留輸入，修正後重試。<button type="button" className="subtle-button" onClick={async()=>{try{await reload();setError('');}catch(e){setError(e instanceof Error?e.message:'載入失敗');}}}>重新載入伺服器最新資料</button></p>}{message && <p role="status" className="form-success">{message}</p>}
+      {error && (
+        <p
+          role="alert"
+          className="form-error"
+          style={{
+            fontSize: '1.1rem',
+            fontWeight: 700,
+            padding: '0.85rem 1.1rem',
+            border: '1.5px solid #fca5a5',
+          }}
+        >
+          {error} 請保留輸入，修正後重試。
+          <button
+            type="button"
+            className="subtle-button"
+            onClick={async () => {
+              try {
+                await reload();
+                setError('');
+              } catch (e) {
+                setError(e instanceof Error ? e.message : '載入失敗');
+              }
+            }}
+            style={{ marginLeft: '0.6rem' }}
+          >
+            重新載入伺服器最新資料
+          </button>
+        </p>
+      )}
+      {message && (
+        <p
+          role="status"
+          className="form-success"
+          style={{
+            fontSize: '1.1rem',
+            fontWeight: 700,
+            padding: '0.85rem 1.1rem',
+            border: '1.5px solid #86efac',
+          }}
+        >
+          {message}
+        </p>
+      )}
  {view !== 'admin' && data.resources && <>{search(data.resources.map(r => r.category))}<label className="feature-toggle"><input type="checkbox" checked={favoritesOnly} onChange={e => setFavoritesOnly(e.target.checked)}/>只看我的收藏</label>{view === 'map' && <p className="hint">校區地址附官方來源；下列方塊僅為位置示意，不是導航地圖。</p>}<div className="catalog-grid">{data.resources.filter(r => filter(`${r.title} ${r.description} ${r.campus}`, r.category) && (!favoritesOnly || data.favorites?.includes(r.id))).map(r => <article className="catalog-card" key={r.id}><span className="status-pill">{r.sourceStatus === 'VERIFIED' ? '已核實來源' : r.sourceStatus === 'UNVERIFIED' ? '待核實' : '本站測試資料'} · {r.category}{r.pinned ? ' · 置頂' : ''}</span><h2><Link href={`/${view}/${r.id}`}>{r.title}</Link></h2>{r.address && <p className="map-point">◎ {r.campus} · {r.address}</p>}<details><summary>查看詳情</summary><p className="preserve-lines">{r.description}</p>{r.sourceUrl && <p>來源：<a href={r.sourceUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">{new URL(r.sourceUrl).hostname}（離站）</a></p>}<p>查核日期：{r.verifiedAt ? show(r.verifiedAt) : '尚未核實'}</p></details>{r.url && r.sourceStatus === 'VERIFIED' ? <a className="subtle-button" href={r.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">前往 {new URL(r.url).hostname}（新分頁離站）</a> : r.url ? <p className="hint">連結待核實，暫不啟用。</p> : null}{actor ? <Act execute={execute} action="favorite" body={{ id: r.id, favorite: !data.favorites?.includes(r.id) }}>{data.favorites?.includes(r.id) ? '取消收藏' : '收藏'}</Act> : <Link href="/login">登入後收藏</Link>}</article>)}</div>{!data.resources.some(r => filter(`${r.title} ${r.description} ${r.campus}`, r.category) && (!favoritesOnly || data.favorites?.includes(r.id))) && <Empty>沒有符合條件的資源，請清除篩選。</Empty>}</>}
  {view === 'learning' && data.learningCourses && (
    <>
@@ -1636,7 +1737,7 @@ export function FeatureClient({ view, actor, initial, now,detail=false,detailId 
      {!data.learningCourses.length && (
        <Empty>
          {actor?.role === 'TEACHER'
-           ? '目前尚未分配負責授課的課程，請由管理員在「管理工作區 → 公開課程與測試教師」指派課程。'
+           ? '目前尚未分配負責授課的課程，請由管理員在「管理工作區 → 課程維護與測試教師」指派課程。'
            : '尚未加入本站學習課程。可從公開課程詳情加入。'}
        </Empty>
      )}
@@ -1922,7 +2023,7 @@ export function FeatureClient({ view, actor, initial, now,detail=false,detailId 
                 string
             ])]), check('notifyAssignments', '接收本站作業通知'), check('notifyReviews', '接收本站審核通知')]} values={data.preference}/></Panel><Panel title="更新本站密碼"><p>僅供獨立本站帳號，示範帳號不使用密碼。更新後需重新登入。請勿輸入學校密碼。</p><Form execute={execute} action="password-change" fields={[{ name: 'currentPassword', label: '目前本站密碼', type: 'password', required: true, max: 72 }, { name: 'newPassword', label: '新本站密碼（至少12字）', type: 'password', required: true, max: 72 }]} label="更新並登出"/></Panel><Panel title="個人資料處理"><a download className="button" href="/api/workspace?view=export">匯出本站個人 JSON</a><details><summary>刪除自己的獨立本站帳號</summary><p>此動作不可復原。私人歷程與方案會刪除；作業、假單與回饋內容會清除，保留去識別的審核與稽核關係。既有備份依保留政策清除，詳見隱私說明。共用示範帳號不可刪除。</p><Form execute={execute} action="account-delete" fields={[text('confirmation', '請輸入：刪除我的本站資料'), { name: 'password', label: '目前本站密碼', type: 'password', required: true, max: 72 }]} label="刪除我的本站帳號"/></details></Panel></>}
  {view === 'sync' && data.jobs && <><Panel title="同步本站待辦通知"><p>由本站伺服器讀取你的作業期限並建立去重通知。只處理本站資料，不向學校私人系統發出請求。</p><Act execute={execute} action="sync" body={{ requestKey: crypto.randomUUID() }}>執行本站同步</Act><button className="subtle-button" onClick={()=>{void reload().catch(()=>setError("載入工作狀態失敗，請重試。"));}}>重新載入工作狀態</button><p className="hint">處理中的工作不會重複執行；超過5分鐘仍未完成，可重新載入後重試。</p></Panel>{data.jobs.map(j => <Panel key={j.id} title={`本站工作 · ${boolState(j.status)}`}><p>{show(j.createdAt)} · 第{j.attempt}次 · 本站作業期限與通知</p><p>{j.summary}</p>{(j.status === 'failed'||(j.status==='running'&&Date.parse(j.updatedAt)+300000<=Date.parse(now))) && <Act execute={execute} action="sync" body={{ requestKey: crypto.randomUUID(), retryId: j.id }}>重試此本站工作</Act>}</Panel>)}</>}
- {view === 'admin' && data.users && <AdminUI data={data} execute={execute} q={q} search={search}/>}</>;
+ {view === 'admin' && data.users && <AdminUI data={data} execute={execute} q={q} setQ={setQ} search={search}/>}</>;
 }
 function portfolioFields(data: FeatureData): Field[] { return [select('type', '類型', [['課程成果', '課程成果'], ['證照', '證照'], ['活動', '活動'], ['反思', '反思']]), text('title', '標題'), date('date', '成果日期'), long('content', '說明'), { name: 'tags', label: '標籤（以逗號分隔）', max: 200 }, { name: 'url', label: 'HTTPS 作品網址（可留空）', type: 'url', max: 2000 }, select('courseId', '關聯課程', [['', '不關聯'], ...(data.portfolioCourses ?? []).map(c => [c.id, c.name] as [
             string,
@@ -2070,25 +2171,737 @@ function LeaveSubmit({
 function calendarRows(data: FeatureData) { return [...(data.events ?? []).map(e => ({ ...e, editable: !!e.userId })), ...(data.assignments ?? []).map(a => ({ id: `assignment-${a.id}`, title: `${a.course.name}：${a.title}`, category: '作業期限', description: '本站作業截止時間', startAt: a.dueAt, endAt: '', version: 0, editable: false })), ...(data.reservations ?? []).map(r => ({ id: `reservation-${r.id}`, title: r.venue.name, category: '場地預約', description: '本站測試預約', startAt: r.startAt, endAt: r.endAt, version: 0, editable: false }))].sort((a, b) => a.startAt.localeCompare(b.startAt)); }
 const resourceFields: Field[] = [select('kind', '服務類別', [['ANNOUNCEMENT', '校園公告'], ['PORTAL', '官方入口'], ['MAP', '地圖點位'], ['LIBRARY', '圖書資源'], ['LIFE', '生活服務']]), text('title', '標題'), text('category', '分類', 80), long('description', '說明'), { name: 'url', label: '目的 HTTPS 網址', type: 'url', max: 2000 }, { name: 'sourceUrl', label: '來源 HTTPS 網址', type: 'url', max: 2000 }, select('sourceStatus', '來源狀態', [['TEST', '本站測試內容'], ['UNVERIFIED', '待核實（連結不啟用）'], ['VERIFIED', '已人工核實（須填來源與日期）']]), { name: 'verifiedAt', label: '查核時間（台北時間）', type: 'datetime-local' }, { name: 'campus', label: '校區', max: 100 }, { name: 'address', label: '地址（未核實請勿作導航）', max: 200 }, check('pinned', '置頂'), check('published', '公開於本站')];
 const venueFields: Field[] = [text('name', '測試場地名稱', 100), long('description', '說明', 2000), number('capacity', '容量', 1, 500), text('campus', '校區分類', 100), number('openStartMinute', '開放起點（午夜起算分鐘，例如480=08:00）', 0, 1439), number('openEndMinute', '開放終點（例如1260=21:00）', 1, 1440), check('active', '開放本站預約')];
-function AdminUI({ data, execute, q, search }: {
+
+const WEEKDAY_OPTIONS: [string, string][] = [
+    ['0', '不指定上課時間'],
+    ['1', '星期一'],
+    ['2', '星期二'],
+    ['3', '星期三'],
+    ['4', '星期四'],
+    ['5', '星期五'],
+    ['6', '星期六'],
+    ['7', '星期日'],
+];
+
+const START_MINUTE_OPTIONS: [string, string][] = [
+    ['490', '第 1 節（08:10 起）'],
+    ['550', '第 2 節（09:10 起）'],
+    ['610', '第 3 節（10:10 起）'],
+    ['670', '第 4 節（11:10 起）'],
+    ['800', '第 5 節（13:20 起）'],
+    ['860', '第 6 節（14:20 起）'],
+    ['920', '第 7 節（15:20 起）'],
+    ['980', '第 8 節（16:20 起）'],
+    ['1040', '第 9 節（17:20 起）'],
+    ['1110', '第 10 節（18:30 起）'],
+];
+
+const END_MINUTE_OPTIONS: [string, string][] = [
+    ['540', '至第 1 節結束（09:00）'],
+    ['600', '至第 2 節結束（10:00）'],
+    ['660', '至第 3 節結束（11:00）'],
+    ['720', '至第 4 節結束（12:00）'],
+    ['850', '至第 5 節結束（14:10）'],
+    ['910', '至第 6 節結束（15:10）'],
+    ['970', '至第 7 節結束（16:10）'],
+    ['1030', '至第 8 節結束（17:10）'],
+    ['1090', '至第 9 節結束（18:10）'],
+    ['1270', '至夜間課程結束（21:10）'],
+];
+
+type ImportPreviewRow = {
+    rowNum: number;
+    termId: string;
+    code: string;
+    name: string;
+    departmentName: string;
+    credits: number;
+    grade: number;
+    className: string;
+    required: boolean;
+    teachers: string;
+    weekday: number;
+    startMinute: number;
+    endMinute: number;
+    room: string;
+    status: '新增' | '更新' | '錯誤略過';
+    errorMsg?: string;
+};
+
+function parseCsvLine(line: string): string[] {
+    const result: string[] = [];
+    let current = '';
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+            inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+            result.push(current.trim());
+            current = '';
+        } else {
+            current += ch;
+        }
+    }
+    result.push(current.trim());
+    return result;
+}
+
+function AdminCourseImportPanel({
+    data,
+    execute,
+}: {
+    data: FeatureData;
+    execute: Execute;
+}) {
+    const [previewRows, setPreviewRows] = useState<ImportPreviewRow[]>([]);
+    const [fileName, setFileName] = useState('');
+    const [parseError, setParseError] = useState('');
+    const [importResult, setImportResult] = useState<{ batchCode: string; created: number; updated: number; total: number } | null>(null);
+    const [busy, setBusy] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+    const existingCourses = data.adminCourses ?? [];
+    const defaultTermId = data.adminTerms?.[0]?.id ?? '1151';
+
+    function downloadSampleCsv() {
+        const csvContent = [
+            '學期,課號,課程名稱,開課系所,學分,年級,開課班別,必選修,授課教師,星期(1-7),開始分鐘,結束分鐘,教室',
+            `${defaultTermId},IM9901,智慧醫療資訊專題（匯入範例）,資訊管理系,3,3,資管三A,必修,王大明,2,550,720,親仁樓B312`,
+            `${defaultTermId},IM9902,臨床資料視覺化實務（匯入範例）,資訊管理系,2,3,資管三A,選修,林小華,4,800,910,教學大樓205`,
+        ].join('\n');
+        const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ntunhs-course-import-sample.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    function evaluateRow(raw: Record<string, unknown>, rowNum: number): ImportPreviewRow {
+        const termId = String(raw.termId ?? raw['學期'] ?? defaultTermId).trim() || defaultTermId;
+        const code = String(raw.code ?? raw['課號'] ?? '').trim();
+        const name = String(raw.name ?? raw['課程名稱'] ?? raw['課名'] ?? '').trim();
+        const departmentName = String(raw.departmentName ?? raw['開課系所'] ?? raw['系所'] ?? '資訊管理系').trim() || '資訊管理系';
+        const credits = Number(raw.credits ?? raw['學分'] ?? 2);
+        const grade = Number(raw.grade ?? raw['年級'] ?? 1) || 1;
+        const className = String(raw.className ?? raw['開課班別'] ?? raw['班別'] ?? '匯入班別').trim() || '匯入班別';
+        const reqRaw = String(raw.required ?? raw['必選修'] ?? '').trim();
+        const required = reqRaw === 'true' || reqRaw === '1' || reqRaw === '必修';
+        const teachers = String(raw.teachers ?? raw['授課教師'] ?? '').trim();
+        const weekday = Number(raw.weekday ?? raw['星期'] ?? raw['星期(1-7)'] ?? 0) || 0;
+        const startMinute = Number(raw.startMinute ?? raw['開始分鐘'] ?? 490) || 490;
+        const endMinute = Number(raw.endMinute ?? raw['結束分鐘'] ?? 600) || 600;
+        const room = String(raw.room ?? raw['教室'] ?? '').trim();
+
+        let errorMsg = '';
+        if (!code) errorMsg = '缺少課號';
+        else if (!name) errorMsg = '缺少課程名稱';
+        else if (Number.isNaN(credits) || credits < 0 || credits > 20) errorMsg = '學分須介於 0～20';
+        else if (weekday < 0 || weekday > 7) errorMsg = '星期須為 0～7';
+
+        const isUpdate = existingCourses.some((c) => c.code === code && (c.termId === termId || c.term?.name === termId));
+
+        return {
+            rowNum,
+            termId,
+            code,
+            name,
+            departmentName,
+            credits: Number.isNaN(credits) ? 2 : credits,
+            grade,
+            className,
+            required,
+            teachers,
+            weekday,
+            startMinute,
+            endMinute,
+            room,
+            status: errorMsg ? '錯誤略過' : isUpdate ? '更新' : '新增',
+            errorMsg,
+        };
+    }
+
+    async function handleFileSelect(file?: File | null) {
+        if (!file) return;
+        setParseError('');
+        setImportResult(null);
+        setFileName(file.name);
+        try {
+            const content = await file.text();
+            if (file.name.toLowerCase().endsWith('.json')) {
+                const parsed = JSON.parse(content);
+                const list = Array.isArray(parsed) ? parsed : Array.isArray(parsed.courses) ? parsed.courses : null;
+                if (!list) throw new Error('JSON 檔案必須為課程陣列或包含 courses 陣列欄位。');
+                setPreviewRows(list.map((item: Record<string, unknown>, idx: number) => evaluateRow(item, idx + 1)));
+            } else {
+                const lines = content
+                    .replace(/^\uFEFF/, '')
+                    .split(/\r?\n/)
+                    .map((l) => l.trim())
+                    .filter(Boolean);
+                if (lines.length < 2) throw new Error('CSV 檔案至少需包含標題列與一筆資料列。');
+                const headers = parseCsvLine(lines[0]);
+                const rows: ImportPreviewRow[] = [];
+                for (let i = 1; i < lines.length; i++) {
+                    const cols = parseCsvLine(lines[i]);
+                    const obj: Record<string, unknown> = {};
+                    headers.forEach((h, idx) => {
+                        obj[h] = cols[idx] ?? '';
+                    });
+                    rows.push(evaluateRow(obj, i));
+                }
+                setPreviewRows(rows);
+            }
+        } catch (e) {
+            setPreviewRows([]);
+            setParseError(e instanceof Error ? e.message : '檔案解析失敗，請確認格式為 UTF-8 CSV 或 JSON。');
+        }
+    }
+
+    const validRows = previewRows.filter((r) => r.status !== '錯誤略過');
+    const createCount = previewRows.filter((r) => r.status === '新增').length;
+    const updateCount = previewRows.filter((r) => r.status === '更新').length;
+    const skipCount = previewRows.filter((r) => r.status === '錯誤略過').length;
+
+    async function handleConfirmImport() {
+        if (!validRows.length) return;
+        setBusy(true);
+        setParseError('');
+        try {
+            const payload = validRows.map((r) => ({
+                termId: r.termId,
+                code: r.code,
+                name: r.name,
+                departmentName: r.departmentName,
+                credits: r.credits,
+                grade: r.grade,
+                className: r.className,
+                required: r.required,
+                teachers: r.teachers,
+                weekday: r.weekday,
+                startMinute: r.startMinute,
+                endMinute: r.endMinute,
+                room: r.room,
+            }));
+            await execute('course-import', { rows: payload });
+            setImportResult({
+                batchCode: `BATCH-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}`,
+                created: createCount,
+                updated: updateCount,
+                total: validRows.length,
+            });
+            setPreviewRows([]);
+            setFileName('');
+            if (fileInputRef.current) fileInputRef.current.value = '';
+        } catch (e) {
+            setParseError(e instanceof Error ? e.message : '匯入失敗');
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    return (
+        <section className="workspace-panel" style={{ padding: '1.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.6rem' }}>
+                <h2 style={{ fontSize: '1.45rem', margin: 0 }}>課程批次匯入（CSV / JSON）</h2>
+                <button type="button" className="subtle-button" onClick={downloadSampleCsv}>
+                    下載 CSV 範例範本
+                </button>
+            </div>
+            <p className="hint" style={{ fontSize: '1.04rem', marginBottom: '1rem' }}>
+                步驟：選擇檔案 → 系統自動欄位對照與預覽（標示新增／更新／錯誤略過）→ 確認匯入。
+            </p>
+
+            <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'center', flexWrap: 'wrap', marginBottom: '1rem' }}>
+                <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".csv,.json"
+                    onChange={(e) => void handleFileSelect(e.target.files?.[0])}
+                    style={{ display: 'none' }}
+                />
+                <button
+                    type="button"
+                    className="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    style={{ fontSize: '1.06rem', fontWeight: 700 }}
+                >
+                    選擇課程檔案（.csv / .json）
+                </button>
+                {fileName && <span style={{ fontSize: '1.05rem', fontWeight: 600 }}>已載入檔案：{fileName}</span>}
+                {previewRows.length > 0 && (
+                    <button
+                        type="button"
+                        className="subtle-button"
+                        onClick={() => {
+                            setPreviewRows([]);
+                            setFileName('');
+                            setParseError('');
+                            if (fileInputRef.current) fileInputRef.current.value = '';
+                        }}
+                    >
+                        取消匯入
+                    </button>
+                )}
+            </div>
+
+            {parseError && (
+                <p role="alert" className="form-error" style={{ marginBottom: '1rem' }}>
+                    {parseError}
+                </p>
+            )}
+
+            {importResult && (
+                <div
+                    style={{
+                        padding: '0.95rem 1.15rem',
+                        borderRadius: '0.55rem',
+                        backgroundColor: '#dcfce7',
+                        border: '1px solid #86efac',
+                        color: '#166534',
+                        fontSize: '1.06rem',
+                        fontWeight: 600,
+                        marginBottom: '1rem',
+                    }}
+                >
+                    匯入完成！批次編號：{importResult.batchCode} · 新增 {importResult.created} 筆、更新 {importResult.updated} 筆（共發布 {importResult.total} 筆至本站課程目錄）。
+                </div>
+            )}
+
+            {previewRows.length > 0 && (
+                <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                        <strong style={{ fontSize: '1.1rem' }}>
+                            匯入前預覽：共 {previewRows.length} 列（預計新增 {createCount} 筆、更新 {updateCount} 筆、錯誤略過 {skipCount} 筆）
+                        </strong>
+                        <button
+                            type="button"
+                            className="button"
+                            disabled={busy || validRows.length === 0}
+                            onClick={() => void handleConfirmImport()}
+                            style={{ fontSize: '1.08rem', fontWeight: 700 }}
+                        >
+                            {busy ? '正在寫入資料庫…' : `確認匯入（${validRows.length} 筆有效資料）`}
+                        </button>
+                    </div>
+
+                    <div style={{ overflowX: 'auto', border: '1px solid #cbd5e1', borderRadius: '0.55rem' }}>
+                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '1rem', textAlign: 'left' }}>
+                            <thead>
+                                <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '1px solid #cbd5e1' }}>
+                                    <th style={{ padding: '0.6rem 0.75rem' }}>列號</th>
+                                    <th style={{ padding: '0.6rem 0.75rem' }}>處理狀態</th>
+                                    <th style={{ padding: '0.6rem 0.75rem' }}>學期</th>
+                                    <th style={{ padding: '0.6rem 0.75rem' }}>課號</th>
+                                    <th style={{ padding: '0.6rem 0.75rem' }}>課程名稱</th>
+                                    <th style={{ padding: '0.6rem 0.75rem' }}>系所 / 班別</th>
+                                    <th style={{ padding: '0.6rem 0.75rem' }}>學分</th>
+                                    <th style={{ padding: '0.6rem 0.75rem' }}>授課教師</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {previewRows.map((r) => (
+                                    <tr key={r.rowNum} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                                        <td style={{ padding: '0.55rem 0.75rem' }}>第 {r.rowNum} 列</td>
+                                        <td style={{ padding: '0.55rem 0.75rem' }}>
+                                            <span
+                                                style={{
+                                                    display: 'inline-block',
+                                                    padding: '0.18rem 0.55rem',
+                                                    borderRadius: '999px',
+                                                    fontSize: '0.9rem',
+                                                    fontWeight: 700,
+                                                    backgroundColor:
+                                                        r.status === '新增'
+                                                            ? '#dcfce7'
+                                                            : r.status === '更新'
+                                                            ? '#e0f2fe'
+                                                            : '#fee2e2',
+                                                    color:
+                                                        r.status === '新增'
+                                                            ? '#166534'
+                                                            : r.status === '更新'
+                                                            ? '#075985'
+                                                            : '#991b1b',
+                                                }}
+                                            >
+                                                {r.status}
+                                                {r.errorMsg ? `（${r.errorMsg}）` : ''}
+                                            </span>
+                                        </td>
+                                        <td style={{ padding: '0.55rem 0.75rem' }}>{r.termId}</td>
+                                        <td style={{ padding: '0.55rem 0.75rem' }}>{r.code || '—'}</td>
+                                        <td style={{ padding: '0.55rem 0.75rem', fontWeight: 600 }}>{r.name || '—'}</td>
+                                        <td style={{ padding: '0.55rem 0.75rem' }}>
+                                            {r.departmentName} · {r.className}
+                                        </td>
+                                        <td style={{ padding: '0.55rem 0.75rem' }}>{r.credits}</td>
+                                        <td style={{ padding: '0.55rem 0.75rem' }}>{r.teachers || '—'}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            )}
+        </section>
+    );
+}
+
+function AdminUI({ data, execute, q, setQ, search }: {
     data: FeatureData;
     execute: Execute;
     q: string;
+    setQ: (v: string) => void;
     search: (categories?: string[]) => ReactNode;
 }) {
     const [tab, setTab] = useState('resources');
+    const [termFilter, setTermFilter] = useState('');
+    const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+    const [coursePage, setCoursePage] = useState(1);
     const matched = (s: string) => s.toLowerCase().includes(q.toLowerCase());
-    return <><Panel title="管理概覽"><p>帳號{data.users?.length} · 公開課程{data.adminCourses?.length} · 服務資源{data.resources?.length} · 場地{data.venues?.length} · 回饋{data.feedbacks?.length}</p><Link href="/admin/planner-rules">調整本站選課規則</Link><p className="hint">課程來源欄位由公開快照維護，不提供編造校方課程的功能。可調整本站顯示、備註與測試教師分配。稽核與同步紀錄可搜尋全部紀錄並分頁。</p><label>管理項目<select value={tab} onChange={e => setTab(e.target.value)}>{[['resources', '公告與資源'], ['users', '使用者與角色'], ['courses', '公開課程與測試教師'], ['completed', '獨立本站採認資料'],['reviewers','待審教師調整'], ['venues', '測試場地'], ['feedback', '回饋處理'], ['jobs', '同步紀錄'], ['audit', '稽核紀錄']].map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label></Panel>{!["jobs","audit"].includes(tab)&&search()}
- {tab === 'resources' && <><Panel title="新增公告／資源"><Form execute={execute} action="resource-save" fields={resourceFields} values={{ published: true, sourceStatus: 'TEST' }} label="新增本站資源"/></Panel>{data.resources?.filter(r => matched(`${r.title} ${r.kind}`)).map(r => <Panel key={r.id} title={`${r.title} · ${r.published ? '已發布' : '已下架'}`}><details><summary>修改、置頂或下架</summary><Form key={r.version} execute={execute} action="resource-save" fixed={{ id: r.id, version: r.version }} fields={resourceFields} values={{ ...r, verifiedAt: r.verifiedAt ? local(r.verifiedAt) : '' }}/></details></Panel>)}</>}
- {tab === 'users' && <><Panel title="建立獨立本站帳號"><p>請自行把本站帳號交給朋友；不寄送郵件，不使用學校密碼。</p><Form execute={execute} action="account-create" fields={[text('username', '帳號（3–40字，小寫英文、數字、連字號）', 40), text('displayName', '顯示名稱', 60), select('role', '本站角色', [['STUDENT', '學生'], ['TEACHER', '教師'], ['ADMIN', '管理員']]), { name: 'password', label: '本站初始密碼（至少12字）', type: 'password', required: true, max: 72 }]} label="建立本站帳號"/></Panel>{data.users?.filter(u => matched(`${u.username} ${u.displayName}`)).map(u => <Panel key={u.id} title={u.displayName}><p>{u.username}{u.isDemo?" · 示範身分（正式環境不可登入）":" · 獨立本站帳號"}</p><Form key={u.version} execute={execute} action="user-save" fixed={{ id: u.id, version: u.version }} fields={[select('role', '本站角色', [['STUDENT', '學生'], ['TEACHER', '教師'], ['ADMIN', '管理員']]), check('active', '啟用帳號')]} values={u} label="儲存角色與啟停"/></Panel>)}</>}
- {tab === 'courses' && <><Panel title="指派本站測試教師"><p>只影響本站作業與審核權限，不改動公開課程的授課教師姓名。課程識別碼可從下列搜尋結果複製。</p><Form execute={execute} action="teacher-assign" fields={[select('teacherId', '本站教師', (data.users ?? []).filter(u => u.role === 'TEACHER' && u.active).map(u => [u.id, u.displayName])), text('courseId', '公開課程識別碼', 80), check('assigned', '指派（取消勾選則移除）')]} values={{ assigned: true }} label="儲存本站授課分配"/></Panel>{data.adminCourses?.filter(c => matched(`${c.code} ${c.name}`)).slice(0, 30).map(c => <Panel key={c.id} title={c.name}><p>識別碼：<code>{c.id}</code></p><Form execute={execute} key={c.version} action="course-admin" fixed={{ id: c.id, version: c.version }} fields={[check('active', '於本站顯示'), { name: 'adminNote', label: '本站管理備註（非校方資料）', type: 'textarea', max: 1000 }]} values={c}/></Panel>)}</>}
- {tab === 'completed' && <Panel title="獨立本站採認資料"><p>手動輸入的本站測試修課紀錄，不是官方成績。僅同時勾選通過及採認才計入進度；相同採認鍵取最高學分一次。作業分數與規劃方案不計入。</p><Form execute={execute} action="completed-save" fields={[select('userId', '本站學生', (data.users ?? []).filter(u => u.role === 'STUDENT' && u.active).map(u => [u.id, u.displayName])), text('courseId', '公開課程識別碼', 80), number('score', '本站修課分數', 0, 100), check('passed', '本站測試通過'), check('recognized', '計入本站測試進度'), { name: 'recognitionKey', label: '採認鍵（留空使用科目代號）', max: 80 }]} label="儲存獨立本站修課紀錄"/></Panel>}
- {tab==='reviewers'&&<Panel title="重新分配待審教師"><p>先在課程管理將新教師指派至課程，再調整下列待審項目。每筆調整保留時間軸並通知學生。</p>{data.pendingReviews?.map(r=><article className="feature-item" key={r.id}><h3>{r.course.name}</h3><p>目前本站教師：{r.teacher.displayName} · 假單編號 {r.requestId}</p><Form key={r.version} execute={execute} action="review-reassign" fixed={{id:r.id,version:r.version}} fields={[select('teacherId','新的本站審核教師',(data.users??[]).filter(u=>u.role==='TEACHER'&&u.active&&r.course.teaching.some(t=>t.teacherId===u.id)).map(u=>[u.id,u.displayName]))]} values={{teacherId:r.teacherId}} label="重新分配此待審項目"/></article>)}{!data.pendingReviews?.length&&<Empty>目前沒有待審項目。</Empty>}</Panel>}
- {tab === 'venues' && <><Panel title="新增本站測試場地"><Form execute={execute} action="venue-save" fields={venueFields} values={{ capacity: 10, openStartMinute: 480, openEndMinute: 1260, active: true }}/></Panel>{data.venues?.filter(v => matched(v.name)).map(v => <Panel key={v.id} title={v.name}><details><summary>編輯或停止新預約</summary><Form key={v.version} execute={execute} action="venue-save" fields={venueFields} fixed={{ id: v.id, version: v.version }} values={v}/></details></Panel>)}</>}
- {tab === 'feedback' && data.feedbacks?.filter(f => matched(`${f.title} ${f.content}`)).map(f => <Panel key={f.id} title={f.title}><p>{f.content} · {boolState(f.state)}</p>{f.replies.map(r => <p key={r.id}>{r.authorLabel}：{r.content}</p>)}<Form key={f.version} execute={execute} action="feedback-reply" fixed={{ id: f.id, version: f.version }} fields={[select('state', '處理狀態', [['open', '待處理'], ['processing', '處理中'], ['closed', '結案']]), long('content', '本站回覆（不寄信）', 2000)]} values={{ state: f.state }} label="儲存本站回覆"/></Panel>)}
- {tab==='jobs'&&<RecordList kind="jobs" initial={data.jobs??[]} total={data.jobTotal??0}/>}
- {tab==='audit'&&<RecordList kind="audit" initial={data.audits??[]} total={data.auditTotal??0}/>}
-</>;
+
+    const termOptions: [string, string][] = (data.adminTerms ?? []).map((t) => [t.id, `${t.name} (${t.id})`]);
+
+    const filteredCourses = (data.adminCourses ?? []).filter((c) => {
+        if (termFilter && c.termId !== termFilter) return false;
+        if (statusFilter === 'active' && !c.active) return false;
+        if (statusFilter === 'inactive' && c.active) return false;
+        return matched(`${c.code} ${c.name} ${c.className ?? ''} ${c.sourceTeachers ?? ''} ${c.department?.name ?? ''}`);
+    });
+
+    const pageSize = 50;
+    const totalCoursePages = Math.max(1, Math.ceil(filteredCourses.length / pageSize));
+    const safeCoursePage = Math.min(coursePage, totalCoursePages);
+    const pagedCourses = filteredCourses.slice((safeCoursePage - 1) * pageSize, safeCoursePage * pageSize);
+
+    return <>
+      <Panel title="管理概覽">
+        <p>帳號{data.users?.length} · 公開課程{data.adminCourses?.length} · 服務資源{data.resources?.length} · 場地{data.venues?.length} · 回饋{data.feedbacks?.length}</p>
+        <Link href="/admin/planner-rules">調整本站選課規則</Link>
+        <label>管理項目
+          <select value={tab} onChange={e => setTab(e.target.value)}>
+            {[
+              ['resources', '公告與資源'],
+              ['users', '使用者與角色'],
+              ['courses', '課程維護與測試教師'],
+              ['course-import', '課程批次匯入'],
+              ['completed', '獨立本站採認資料'],
+              ['reviewers', '待審教師調整'],
+              ['venues', '測試場地'],
+              ['feedback', '回饋處理'],
+              ['jobs', '同步紀錄'],
+              ['audit', '稽核紀錄'],
+            ].map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+          </select>
+        </label>
+      </Panel>
+      {!['jobs', 'audit', 'course-import', 'courses'].includes(tab) && search()}
+
+      {tab === 'resources' && (
+        <>
+          <Panel title="新增公告／資源">
+            <Form execute={execute} action="resource-save" fields={resourceFields} values={{ published: true, sourceStatus: 'TEST' }} label="新增本站資源" />
+          </Panel>
+          {data.resources?.filter(r => matched(`${r.title} ${r.kind}`)).map(r => (
+            <Panel key={r.id} title={`${r.title} · ${r.published ? '已發布' : '已下架'}`}>
+              <details>
+                <summary>修改、置頂或下架</summary>
+                <Form key={r.version} execute={execute} action="resource-save" fixed={{ id: r.id, version: r.version }} fields={resourceFields} values={{ ...r, verifiedAt: r.verifiedAt ? local(r.verifiedAt) : '' }} />
+              </details>
+            </Panel>
+          ))}
+        </>
+      )}
+
+      {tab === 'users' && (
+        <>
+          <Panel title="建立獨立本站帳號">
+            <p>請自行把本站帳號交給朋友；不寄送郵件，不使用學校密碼。</p>
+            <Form execute={execute} action="account-create" fields={[text('username', '帳號（3–40字，小寫英文、數字、連字號）', 40), text('displayName', '顯示名稱', 60), select('role', '本站角色', [['STUDENT', '學生'], ['TEACHER', '教師'], ['ADMIN', '管理員']]), { name: 'password', label: '本站初始密碼（至少12字）', type: 'password', required: true, max: 72 }]} label="建立本站帳號" />
+          </Panel>
+          {data.users?.filter(u => matched(`${u.username} ${u.displayName}`)).map(u => (
+            <Panel key={u.id} title={u.displayName}>
+              <p>{u.username}{u.isDemo ? ' · 示範身分（正式環境不可登入）' : ' · 獨立本站帳號'}</p>
+              <Form key={u.version} execute={execute} action="user-save" fixed={{ id: u.id, version: u.version }} fields={[select('role', '本站角色', [['STUDENT', '學生'], ['TEACHER', '教師'], ['ADMIN', '管理員']]), check('active', '啟用帳號')]} values={u} label="儲存角色與啟停" />
+            </Panel>
+          ))}
+        </>
+      )}
+
+      {tab === 'course-import' && <AdminCourseImportPanel data={data} execute={execute} />}
+
+      {tab === 'courses' && (
+        <>
+          <section className="workspace-panel" style={{ padding: '1.4rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.85rem' }}>
+              <div>
+                <h2 style={{ margin: 0 }}>課程查詢與篩選</h2>
+                <p className="hint" style={{ margin: '0.35rem 0 0' }}>
+                  共符合 <strong>{filteredCourses.length}</strong> 門課程（目前顯示第 {safeCoursePage} / {totalCoursePages} 頁，每頁 {pageSize} 筆）。如需新增課程請切換至「課程批次匯入」。
+                </p>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', flex: '1 1 260px', margin: 0, fontWeight: 700 }}>
+                <span style={{ whiteSpace: 'nowrap' }}>關鍵字</span>
+                <input
+                  value={q}
+                  onChange={(e) => {
+                    setQ(e.target.value);
+                    setCoursePage(1);
+                  }}
+                  placeholder="輸入課號、課名、系所或教師"
+                  style={{ width: '100%', margin: 0 }}
+                />
+              </label>
+
+              {termOptions.length > 0 && (
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', margin: 0, fontWeight: 700 }}>
+                  <span style={{ whiteSpace: 'nowrap' }}>學期</span>
+                  <select
+                    value={termFilter}
+                    onChange={(e) => {
+                      setTermFilter(e.target.value);
+                      setCoursePage(1);
+                    }}
+                    style={{ margin: 0 }}
+                  >
+                    <option value="">全部學期</option>
+                    {termOptions.map(([id, label]) => (
+                      <option key={id} value={id}>{label}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', margin: 0, fontWeight: 700 }}>
+                <span style={{ whiteSpace: 'nowrap' }}>狀態</span>
+                <select
+                  value={statusFilter}
+                  onChange={(e) => {
+                    setStatusFilter(e.target.value as 'all' | 'active' | 'inactive');
+                    setCoursePage(1);
+                  }}
+                  style={{ margin: 0 }}
+                >
+                  <option value="all">全部狀態</option>
+                  <option value="active">僅看上架中</option>
+                  <option value="inactive">僅看已下架</option>
+                </select>
+              </label>
+
+              <button
+                type="button"
+                className="subtle-button"
+                onClick={() => {
+                  setQ('');
+                  setTermFilter('');
+                  setStatusFilter('all');
+                  setCoursePage(1);
+                }}
+                style={{ margin: 0 }}
+              >
+                清除條件
+              </button>
+            </div>
+          </section>
+
+          <Panel title="指派本站測試教師">
+            <p>只影響本站作業與審核權限，不改動公開課程的授課教師姓名。課程識別碼可從下列清單複製。</p>
+            <Form
+              execute={execute}
+              action="teacher-assign"
+              fields={[
+                select('teacherId', '本站教師', (data.users ?? []).filter(u => u.role === 'TEACHER' && u.active).map(u => [u.id, u.displayName])),
+                text('courseId', '公開課程識別碼', 80),
+                check('assigned', '指派（取消勾選則移除）'),
+              ]}
+              values={{ assigned: true }}
+              label="儲存本站授課分配"
+            />
+          </Panel>
+
+          {pagedCourses.map((c) => {
+            const firstMeeting = c.meetings?.[0];
+            return (
+              <section className="workspace-panel" key={c.id} style={{ padding: '1.35rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.5rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                    <h2 style={{ margin: 0, fontSize: '1.35rem' }}>
+                      {c.code} · {c.name}
+                    </h2>
+                    <span
+                      style={{
+                        display: 'inline-block',
+                        padding: '0.2rem 0.65rem',
+                        borderRadius: '999px',
+                        fontSize: '0.92rem',
+                        fontWeight: 700,
+                        backgroundColor: c.active ? '#dcfce7' : '#fee2e2',
+                        color: c.active ? '#166534' : '#991b1b',
+                      }}
+                    >
+                      {c.active ? '上架中' : '已下架'}
+                    </span>
+                    <span
+                      style={{
+                        display: 'inline-block',
+                        padding: '0.2rem 0.6rem',
+                        borderRadius: '999px',
+                        fontSize: '0.88rem',
+                        fontWeight: 600,
+                        backgroundColor: '#f1f5f9',
+                        color: '#475569',
+                      }}
+                    >
+                      {c.sourceKind === 'CUSTOM' || c.sourceKind === 'IMPORTED' ? '本站匯入/自建' : '公開快照'}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    className={c.active ? 'subtle-button' : 'button'}
+                    onClick={() =>
+                      void execute('course-admin', {
+                        id: c.id,
+                        version: c.version,
+                        active: !c.active,
+                        adminNote: c.adminNote ?? '',
+                      })
+                    }
+                    style={{ fontSize: '0.98rem', padding: '0.45rem 0.9rem' }}
+                  >
+                    {c.active ? '一鍵下架' : '重新上架'}
+                  </button>
+                </div>
+
+                <p style={{ margin: '0.35rem 0', color: '#334155' }}>
+                  學期：{c.term?.name ?? c.termId} · 系所：{c.department?.name ?? '—'} · 班別：{c.className} · {c.credits} 學分（{c.required ? '必修' : '選修'}） · 教師：{c.sourceTeachers || '—'}
+                </p>
+                <p style={{ margin: '0.25rem 0 0', fontSize: '0.98rem', color: '#475569' }}>
+                  識別碼：<code>{c.id}</code>
+                </p>
+
+                <details style={{ marginTop: '0.65rem' }}>
+                  <summary style={{ cursor: 'pointer', fontWeight: 600, color: '#0f766e' }}>
+                    編輯課程詳細資料與授課時段
+                  </summary>
+                  <div style={{ marginTop: '0.85rem' }}>
+                    <Form
+                      execute={execute}
+                      key={c.version}
+                      action="course-admin"
+                      fixed={{ id: c.id, version: c.version }}
+                      fields={[
+                        text('name', '課程名稱', 150),
+                        number('credits', '學分數', 0, 20),
+                        number('grade', '年級（1–7）', 1, 7),
+                        text('className', '開課班別', 80),
+                        { name: 'sourceTeachers', label: '授課教師顯示名稱', max: 200 },
+                        select('weekday', '上課星期', WEEKDAY_OPTIONS),
+                        select('startMinute', '開始節次時間', START_MINUTE_OPTIONS),
+                        select('endMinute', '結束節次時間', END_MINUTE_OPTIONS),
+                        { name: 'room', label: '上課教室', max: 100 },
+                        check('required', '必修課程'),
+                        check('active', '於本站上架顯示（取消勾選即下架）'),
+                        { name: 'description', label: '課程說明', type: 'textarea', max: 3000 },
+                        { name: 'adminNote', label: '本站管理備註（非校方資料）', type: 'textarea', max: 1000 },
+                      ]}
+                      values={{
+                        ...c,
+                        weekday: String(firstMeeting?.weekday ?? 0),
+                        startMinute: String(firstMeeting?.startMinute ?? 490),
+                        endMinute: String(firstMeeting?.endMinute ?? 600),
+                        room: firstMeeting?.room ?? '',
+                      }}
+                      label="儲存課程修改"
+                    />
+                  </div>
+                </details>
+              </section>
+            );
+          })}
+
+          {!pagedCourses.length && <Empty>沒有符合篩選條件的課程。</Empty>}
+
+          {totalCoursePages > 1 && (
+            <nav className="pagination" aria-label="課程分頁" style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '1rem' }}>
+              <button
+                type="button"
+                className="subtle-button"
+                disabled={safeCoursePage <= 1}
+                onClick={() => setCoursePage((p) => Math.max(1, p - 1))}
+              >
+                上一頁
+              </button>
+              <span style={{ fontWeight: 600 }}>
+                第 {safeCoursePage} / {totalCoursePages} 頁（共 {filteredCourses.length} 門）
+              </span>
+              <button
+                type="button"
+                className="subtle-button"
+                disabled={safeCoursePage >= totalCoursePages}
+                onClick={() => setCoursePage((p) => Math.min(totalCoursePages, p + 1))}
+              >
+                下一頁
+              </button>
+            </nav>
+          )}
+        </>
+      )}
+
+      {tab === 'completed' && (
+        <Panel title="獨立本站採認資料">
+          <p>手動輸入的本站測試修課紀錄，不是官方成績。僅同時勾選通過及採認才計入進度；相同採認鍵取最高學分一次。作業分數與規劃方案不計入。</p>
+          <Form execute={execute} action="completed-save" fields={[select('userId', '本站學生', (data.users ?? []).filter(u => u.role === 'STUDENT' && u.active).map(u => [u.id, u.displayName])), text('courseId', '公開課程識別碼', 80), number('score', '本站修課分數', 0, 100), check('passed', '本站測試通過'), check('recognized', '計入本站測試進度'), { name: 'recognitionKey', label: '採認鍵（留空使用科目代號）', max: 80 }]} label="儲存獨立本站修課紀錄" />
+        </Panel>
+      )}
+
+      {tab === 'reviewers' && (
+        <Panel title="重新分配待審教師">
+          <p>先在課程管理將新教師指派至課程，再調整下列待審項目。每筆調整保留時間軸並通知學生。</p>
+          {data.pendingReviews?.map(r => (
+            <article className="feature-item" key={r.id}>
+              <h3>{r.course.name}</h3>
+              <p>目前本站教師：{r.teacher.displayName} · 假單編號 {r.requestId}</p>
+              <Form key={r.version} execute={execute} action="review-reassign" fixed={{ id: r.id, version: r.version }} fields={[select('teacherId', '新的本站審核教師', (data.users ?? []).filter(u => u.role === 'TEACHER' && u.active && r.course.teaching.some(t => t.teacherId === u.id)).map(u => [u.id, u.displayName]))]} values={{ teacherId: r.teacherId }} label="重新分配此待審項目" />
+            </article>
+          ))}
+          {!data.pendingReviews?.length && <Empty>目前沒有待審項目。</Empty>}
+        </Panel>
+      )}
+
+      {tab === 'venues' && (
+        <>
+          <Panel title="新增本站測試場地">
+            <Form execute={execute} action="venue-save" fields={venueFields} values={{ capacity: 10, openStartMinute: 480, openEndMinute: 1260, active: true }} />
+          </Panel>
+          {data.venues?.filter(v => matched(v.name)).map(v => (
+            <Panel key={v.id} title={v.name}>
+              <details>
+                <summary>編輯或停止新預約</summary>
+                <Form key={v.version} execute={execute} action="venue-save" fields={venueFields} fixed={{ id: v.id, version: v.version }} values={v} />
+              </details>
+            </Panel>
+          ))}
+        </>
+      )}
+
+      {tab === 'feedback' && data.feedbacks?.filter(f => matched(`${f.title} ${f.content}`)).map(f => (
+        <Panel key={f.id} title={f.title}>
+          <p>{f.content} · {boolState(f.state)}</p>
+          {f.replies.map(r => <p key={r.id}>{r.authorLabel}：{r.content}</p>)}
+          <Form key={f.version} execute={execute} action="feedback-reply" fixed={{ id: f.id, version: f.version }} fields={[select('state', '處理狀態', [['open', '待處理'], ['processing', '處理中'], ['closed', '結案']]), long('content', '本站回覆（不寄信）', 2000)]} values={{ state: f.state }} label="儲存本站回覆" />
+        </Panel>
+      ))}
+
+      {tab === 'jobs' && <RecordList kind="jobs" initial={data.jobs ?? []} total={data.jobTotal ?? 0} />}
+      {tab === 'audit' && <RecordList kind="audit" initial={data.audits ?? []} total={data.auditTotal ?? 0} />}
+    </>;
 }
 function CalendarMonth({ rows, month }: {
     rows: ReturnType<typeof calendarRows>;

@@ -4,7 +4,7 @@
 
 先讀本檔、PROJECT_STATE.md、BLOCKERS.md及 `git status --short`，再執行 `node scripts/apcc-sync.mjs --gh` 並檢查coverage，包含外部Fork PR。執行時重新確認遠端Head/Base，不沿用歷史批准或測試。
 
-目前工作分支 `codex/course-requirements-20261213`；安全修補 `34bd415`、功能 `ac24dd8`、無障礙修正 `895ac65`。確切驗證來源、命令與證據以 `docs/course-verification.json` 為準。後續文件提交不代表不同程式版本已重新測試。
+目前工作分支 `codex/course-requirements-20261213`；安全修補 `34bd415`、功能 `ac24dd8`、無障礙修正 `895ac65`、查詢快取與過載保護 `c6c48bd`。確切驗證來源、命令與證據以 `docs/course-verification.json` 為準。後續文件提交不代表不同程式版本已重新測試。
 
 需求對照入口：`docs/requirements-verification-20261214.md`。私人來源 `.apcc-state/course-sources/requirements.pdf`／project.pptx；課程評分原檔含個人成績，禁止提交或批量公開。
 

@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "checkedAt": "2026-12-14T00:15:30+08:00",
+  "checkedAt": "2026-12-14T00:25:40+08:00",
   "timezone": "Asia/Taipei",
   "repository": "chensyuanruel/ntunhs-campus-hub",
   "branch": "codex/course-requirements-20261213",
-  "testedSourceSha": "895ac65b4bd7202082213ca6cb7c56e77c2a6cce",
+  "testedSourceSha": "c6c48bd3dc734eddb6c915f5a43cf2063c0b4b0f",
   "baseSha": "6ec67951bfa7d8c9d3fa20fdc703af0932fe7c82",
   "pullRequest": 6,
   "reviewState": "Draft",
@@ -23,7 +23,7 @@
     {
       "id": "typescript-functional",
       "status": "PASS",
-      "count": 70
+      "count": 73
     },
     {
       "id": "python-public-parser",
@@ -72,22 +72,28 @@
     {
       "id": "continuous-ai-runtime",
       "status": "BLOCKED"
+    },
+    {
+      "id": "local-100-concurrent-60s-read-overload-recovery",
+      "status": "PASS",
+      "source": ".apcc-state/course-load.json",
+      "scope": "local Mac development server, public course API only; not production proxy or cross-API write benchmark"
     }
   ],
   "evidence": [
     {
       "path": ".apcc-state/course-unit-tests.log",
-      "sha256": "2bf497b98271af7aeb6e236d662403f7f651cfab08e8391dc2d2eb7e01b93cca",
+      "sha256": "10f58f98e505689631584fe25eca1596dbaa0c521c963c07a0f728478d4075f3",
       "availability": "local ignored raw evidence"
     },
     {
       "path": ".apcc-state/course-apcc-tests.log",
-      "sha256": "eb47b36af141dd0438376d76962e0e908b6c593e88fa3c2a1db06cb87638becb",
+      "sha256": "423c3d191132e38d7b3c256f73bacd96385897d456737d87ee8d255d02680f62",
       "availability": "local ignored raw evidence"
     },
     {
       "path": ".apcc-state/course-build-final.log",
-      "sha256": "6f82bdd7ccdd06f689b50e4665e99d1ca23ae81cd1cc897cbd08f7aa252afab8",
+      "sha256": "73236d12637582f25936405aed20a7a4cb0d022384062b455fc787b09a4c1034",
       "availability": "local ignored raw evidence"
     },
     {
@@ -102,12 +108,12 @@
     },
     {
       "path": ".apcc-state/course-e2e-final.log",
-      "sha256": "cffb07b60ff0caa2bd6eb9170ad70b4e3a060cf9c0c8f0dfa287ec6c0ee2be05",
+      "sha256": "807410ff52fbf839b7de9f0d73e38520cf9cfa78a3f0d474b2baabaa6ba5edf8",
       "availability": "local ignored raw evidence"
     },
     {
       "path": ".apcc-state/course-e2e-results.json",
-      "sha256": "354a0dcfad095669707c19fc5f118e46c5a161b5dae60f4293a6ab9d1e4194c3",
+      "sha256": "bc03bed7d461e09fbfadbce1b04b151a314ec845d5eec7de084718521d9f0362",
       "availability": "local ignored raw evidence"
     },
     {
@@ -134,19 +140,34 @@
       "path": ".apcc-state/course-audit-final.json",
       "sha256": "5591b0253768e9617355fb26d198a5a5151e2b12f77824ce2d4b078f6edf67e2",
       "availability": "local ignored raw evidence"
+    },
+    {
+      "path": ".apcc-state/course-load.json",
+      "sha256": "7feae3354e3b78df4a1d111f974b4bfa0ea3211cf8c2824277896857b9720bb1",
+      "availability": "local ignored raw evidence"
+    },
+    {
+      "path": ".apcc-state/course-load-initial.json",
+      "sha256": "51853ade921d7d3651e53c70b7fb60c2c87ee8cdf38c6674796d57cbf16ad34d",
+      "availability": "local ignored raw evidence"
+    },
+    {
+      "path": ".apcc-state/course-github-sync-final.log",
+      "sha256": "f479c885cb153333d277a4c4c4d7add8674ea684434fce8423e0655e1d4a82e2",
+      "availability": "local ignored raw evidence"
     }
   ],
   "screenshots": [
     {
       "path": "docs/assets/course-20261214/after-1280.png",
-      "sha256": "dd9a9e8100ea13193e89d053466527f07bbe02087952db751133f88a0715742a",
-      "sourceSha": "895ac65b4bd7202082213ca6cb7c56e77c2a6cce",
+      "sha256": "1daf20e0a58f797004e313724009b79b99613db22b38a5e92e34911a61ae46d9",
+      "sourceSha": "c6c48bd3dc734eddb6c915f5a43cf2063c0b4b0f",
       "capture": "real isolated Next.js site; anonymous public course data"
     },
     {
       "path": "docs/assets/course-20261214/after-360.png",
-      "sha256": "af8aa25ec744b1455bcb6cd43000aacd6ec1c4e21e972cd6d181e17090199579",
-      "sourceSha": "895ac65b4bd7202082213ca6cb7c56e77c2a6cce",
+      "sha256": "5cce44c019631de9a041f918fc1c100350cf0bccc0cc68a3cf77e1e9269f0657",
+      "sourceSha": "c6c48bd3dc734eddb6c915f5a43cf2063c0b4b0f",
       "capture": "real isolated Next.js site; anonymous public course data"
     },
     {
@@ -163,5 +184,6 @@
     }
   ],
   "scope": "No core auth, schema, production data, CI permission or deployment provider changes. Backend tests use only p1-test.db or temporary databases. Owner approved isolated compatible security patch only.",
-  "beforeSourceSha": "eb20bd590b720857442aa1d8275d614f9b7717d5"
+  "beforeSourceSha": "eb20bd590b720857442aa1d8275d614f9b7717d5",
+  "dependencyLockSha256": "67a5f0bcca123ac5f8723a1835f965a1026a39a56b681a799ff3ca4dc34b470d"
 }

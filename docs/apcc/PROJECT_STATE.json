@@ -45,14 +45,14 @@
   "liveSource": "GitHub REST API; APCC server snapshot",
   "managementPr": 4,
   "courseRequirementsWork": {
-    "updatedAt": "2026-12-14T00:15:30+08:00",
+    "updatedAt": "2026-12-14T00:25:40+08:00",
     "repository": "chensyuanruel/ntunhs-campus-hub",
     "branch": "codex/course-requirements-20261213",
-    "testedSourceSha": "895ac65b4bd7202082213ca6cb7c56e77c2a6cce",
+    "testedSourceSha": "c6c48bd3dc734eddb6c915f5a43cf2063c0b4b0f",
     "baseSha": "6ec67951bfa7d8c9d3fa20fdc703af0932fe7c82",
     "pr": 6,
     "status": "Awaiting Approval",
-    "functionalTests": 70,
+    "functionalTests": 73,
     "browserTests": 25,
     "policyTests": 15,
     "build": "PASS",
@@ -65,6 +65,17 @@
       "headSha": "66335b501bae5b256fe984802df3fb7563855e8e",
       "state": "Open",
       "decision": "Do not wholesale merge"
+    },
+    "localApiLoadTest": {
+      "concurrency": 100,
+      "seconds": 60,
+      "success": 7200,
+      "throttled": 4500,
+      "serverErrors": 0,
+      "networkErrors": 0,
+      "recovery": 200,
+      "status": "PASS",
+      "formalEnvironment": "BLOCKED"
     }
   }
 }

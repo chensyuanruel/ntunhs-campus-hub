@@ -11,5 +11,5 @@ test("public HTTP is anonymous/read-only; malformed conditions and unknown IDs r
 });
 test("public mobile/tablet/desktop filtering, empty state, and separate simulation link",async({page})=>{
  for(const width of [360,768,1440]){await page.setViewportSize({width,height:900});await page.goto("/courses/public?q=not-an-existing-public-course");await expect(page.getByRole("heading",{name:"沒有符合條件的公開課程",exact:true})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);await page.screenshot({path:`test-results/public-courses-${width}.png`,fullPage:true});}
- await page.getByRole("link",{name:"公開課程規劃",exact:true}).click();await expect(page.getByRole("heading",{name:"探索校方公開課程",exact:true})).toBeVisible();await expect(page.getByRole("heading",{name:"找到 1274 門公開課程",exact:true})).toBeVisible();
+ await page.getByRole("link",{name:"公開課程規劃",exact:true}).click();await expect(page.getByRole("heading",{name:"探索課程目錄",exact:true})).toBeVisible();await expect(page.getByRole("heading",{name:"找到 1274 門課程",exact:true})).toBeVisible();
 });

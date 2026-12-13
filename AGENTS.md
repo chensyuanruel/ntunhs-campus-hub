@@ -18,3 +18,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Never force-push, modify a collaborator Fork, disable safety checks, or expose the unauthenticated localhost APCC adapter.
 - APCC is a separate owner-private application. No continuous AI runtime, unattended CI, auto-merge, or remote staging may be claimed until actually configured and verified.
 - Update handoff, blockers, and the exact-source verification record at the end of work.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

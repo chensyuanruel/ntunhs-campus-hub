@@ -6,8 +6,10 @@ import type { FormEvent, CSSProperties } from "react";
 import type { listPlans } from "@/lib/plans";
 import type { ExportPlan } from "@/lib/calendar-export";
 import { clock, weekNames } from "@/lib/planner-rules";
-import { periodsOf } from "@/lib/course-time";
+import { periodsOf,weeksOf } from "@/lib/course-time";
 import { NOTICE } from "@/lib/constants";
+import { CourseReplacement } from "./course-replacement";
+import { FormalEnrollmentReferral,CalendarIntegrationNotice } from "./course-resources";
 
 type PlanView = Awaited<ReturnType<typeof listPlans>>[number];
 type AutoEnrollItemResult = {
@@ -277,6 +279,7 @@ export function CourseActions({
           >
             {busy ? "處理中…" : "加入模擬方案"}
           </button>
+          <CourseReplacement courseId={courseId} planId={selected} onSaved={version => { setPlans(previous => previous.map(plan => plan.id === selected ? {...plan, version} : plan)); setMessage("本站試排已更新，未送交學校。"); }} />
           <p className="hint" style={{ fontSize: "0.95rem" }}>
             只列出本課程學期的草稿方案；若還在考慮或與現有課程衝堂，可先點上方「加入候補／考慮名單」。
           </p>
@@ -542,6 +545,7 @@ export function PlannerClient({
 
   return (
     <div style={{ fontSize: "1.08rem", lineHeight: 1.6 }}>
+      {plan && <FormalEnrollmentReferral courses={plan.items.map(item=>({id:item.courseId,name:item.course.name,code:item.course.code}))} termName={plan.term.name}/>}
       {error && (
         <p role="alert" className="form-error">
           {error}
@@ -1218,20 +1222,21 @@ export function TimetableClient({
 }) {
   const [view, setView] = useState<"week" | "list">("week");
   const [showFreeSlots, setShowFreeSlots] = useState(true);
+  const [selectedWeek,setSelectedWeek]=useState(0);
+  const [showLate,setShowLate]=useState(false);
 
   const rows = plan.items
-    .flatMap((i) => i.course.meetings.map((m) => ({ course: i.course, meeting: m })))
+    .flatMap((i) => i.course.meetings.filter(m=>selectedWeek===0||weeksOf(m).includes(selectedWeek)).map((m) => ({ course: i.course, meeting: m })))
     .sort((a, b) => a.meeting.weekday - b.meeting.weekday || a.meeting.startMinute - b.meeting.startMinute);
-  const displayDays = rows.some((r) => r.meeting.weekday === 6 || r.meeting.weekday === 7)
-    ? [1, 2, 3, 4, 5, 6, 7]
-    : [1, 2, 3, 4, 5];
+  const displayDays = [1,2,3,4,5,6,7];
+  const visibleSlots=PERIOD_SLOTS.filter(slot=>showLate||slot.period<=12);
 
   type GridCell = { type: "skip" } | { type: "course"; rowSpan: number; items: typeof rows } | { type: "empty" };
   const gridCells: Record<number, GridCell[]> = {};
   for (const day of displayDays) {
     const dayRows = rows.filter((r) => r.meeting.weekday === day);
-    const cells: GridCell[] = PERIOD_SLOTS.map((slot) => {
-      const matched = dayRows.filter((r) => r.meeting.startMinute < slot.endMinute && r.meeting.endMinute > slot.startMinute);
+    const cells: GridCell[] = visibleSlots.map((slot) => {
+      const matched = dayRows.filter((r) => periodsOf(r.meeting).some(p=>p.startMinute < slot.endMinute && p.endMinute > slot.startMinute));
       return matched.length > 0 ? { type: "course", rowSpan: 1, items: matched } : { type: "empty" };
     });
     let i = 0;
@@ -1258,6 +1263,8 @@ export function TimetableClient({
 
   return (
     <div style={{ fontSize: "1.08rem" }}>
+      <div className="timetable-controls"><label>檢視週次<select value={selectedWeek} onChange={event=>setSelectedWeek(Number(event.target.value))}><option value={0}>全部週次</option>{Array.from({length:18},(_,i)=><option value={i+1} key={i}>第 {i+1} 週</option>)}</select></label><label><input type="checkbox" checked={showLate} onChange={event=>setShowLate(event.target.checked)}/>展開第 13–14 節</label></div><CalendarIntegrationNotice icsHref={`/api/plans/${plan.id}/export?format=ics`}/>
+
       <div className="workspace-panel">
         <h2 style={{ fontSize: "1.45rem" }}>{plan.name}</h2>
         <p style={{ fontSize: "1.1rem" }}>
@@ -1329,7 +1336,7 @@ export function TimetableClient({
               </tr>
             </thead>
             <tbody>
-              {PERIOD_SLOTS.map((slot, rowIndex) => {
+              {visibleSlots.map((slot, rowIndex) => {
                 const startStr = clock(slot.startMinute);
                 const endStr = clock(slot.endMinute);
                 return (

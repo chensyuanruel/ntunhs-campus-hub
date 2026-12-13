@@ -1,0 +1,9 @@
+'use client';
+import Link from 'next/link';
+import {usePathname} from 'next/navigation';
+export function WorkspaceNav({role}:{role:'STUDENT'|'TEACHER'|'ADMIN'|null}){
+ const pathname=usePathname();
+ const groups=[{title:'學期規劃',links:[['/courses','課程查詢','搜'],...(role==='STUDENT'?[["/planner","我的預排方案","排"],["/timetable","學期課表","週"]]:[]),...(role?[['/dashboard','工作區總覽','覽']]:[])]},{title:'校園與學習',links:[['/announcements','校園公告','訊'],['/calendar','行事曆','曆'],['/learning','課程學習','學'],['/library','圖書資源','書'],['/map','校園地圖','圖'],['/portal','校方服務入口','連'],['/reservations','場地預約','約'],['/life','生活服務','活'],['/feedback','意見回饋','言']]},...(role==='ADMIN'?[{title:'管理工具',links:[['/admin/catalog','課程匯入與維護','管'],['/admin','管理工作區','設'],['/admin/planner-rules','試排規則','規']]}]:[]),...(role==='TEACHER'?[{title:'教師工具',links:[['/review/leave','教師工作區','核']]}]:[]),...(role==='STUDENT'?[{title:'學生工具',links:[['/leave','請假申請','假'],['/portfolio','學習歷程','歷']]}]:[]),{title:'我的帳號',links:role?[['/profile','個人資料','我'],['/preferences','偏好與隱私','設'],['/notifications','通知中心','鈴']]:[['/login','登入本站','我']]}];
+ const content=<>{groups.map(group=><section key={group.title}><p className="nav-group-title">{group.title}</p>{group.links.map(([href,label,icon])=><Link key={href} href={href} className={pathname===href?'nav-item nav-current':'nav-item'} aria-current={pathname===href?'page':undefined}><span className="nav-glyph" aria-hidden="true">{icon}</span>{label}</Link>)}</section>)}</>;
+ return <aside className="workspace-sidebar"><nav aria-label="主要工作區導覽" className="desktop-workspace-nav">{content}</nav><details className="mobile-workspace-nav"><summary>開啟工作區導覽</summary><nav aria-label="手機工作區導覽">{content}</nav></details><div className="workspace-sidebar-note"><span>資料與授權</span><p>本站試排不等於正式選課。校方申請請至授權入口核對。</p></div></aside>;
+}

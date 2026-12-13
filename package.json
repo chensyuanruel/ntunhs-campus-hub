@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit",
     "account:create": "tsx scripts/create-account.ts",
     "test:prepare": "DATABASE_URL=file:./prisma/p1-test.db tsx scripts/test-db.ts",
-    "test": "npm run test:prepare && npm run test:public-parser && NODE_ENV=development APP_ENV=test DEMO_AUTH=true DATABASE_URL=file:./prisma/p1-test.db tsx --test --test-concurrency=1 tests/security.test.ts tests/planner.test.ts tests/public-courses.test.ts tests/workflows.test.ts tests/completion.test.ts",
+    "test": "npm run test:prepare && npm run test:public-parser && NODE_ENV=development APP_ENV=test DEMO_AUTH=true DATABASE_URL=file:./prisma/p1-test.db tsx --test --test-concurrency=1 tests/*.test.ts",
     "test:e2e": "npm run test:prepare && playwright test",
     "postinstall": "prisma generate",
     "test:production": "npm run test:prepare && npm run build && DATABASE_URL=file:./prisma/p1-test.db tsx tests/production-smoke.ts",

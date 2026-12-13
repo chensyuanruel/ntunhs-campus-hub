@@ -39,7 +39,7 @@ export async function catalog(input:unknown){
  const suggestions=query.q?Array.from(new Map(rows.map(c=>[c.name,{id:c.id,name:c.name}])).values()).slice(0,5):[];
  const total=rows.length,totalPages=Math.max(1,Math.ceil(total/10)),page=Math.min(query.page,totalPages);
  const ids=rows.slice((page-1)*10,page*10).map(c=>c.id);const full=await tx.course.findMany({where:{id:{in:ids}},include:courseInclude});return {query,courses:ids.map(id=>full.find(c=>c.id===id)!),total,totalPages,page,catalogVersion,suggestions,availability,searchMode:'basic-fuzzy' as const};
- });
+ },{maxWait:1500,timeout:5000});
 }
 export function queryLink(query:CourseQuery,page:number){const params=new URLSearchParams();for(const [key,value]of Object.entries({...query,page})){if(value!==""&&!(key==="page"&&value===1))params.set(key,String(value));}return `/courses?${params}`;}
 export async function catalogOptions(){const [terms,departments]=await Promise.all([db.term.findMany({where:{active:true},orderBy:{startAt:"asc"}}),db.department.findMany({orderBy:{id:"asc"}})]);return {terms,departments};}

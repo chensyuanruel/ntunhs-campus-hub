@@ -112,3 +112,12 @@ finally {
 } });
 
 test('learning materials require assigned teacher and own enrollment; unpublished content remains private',async()=>{const a=await demoLogin('student-a'),b=await demoLogin('student-b'),ta=await demoLogin('teacher-a'),tb=await demoLogin('teacher-b');const title=`教材測試-${randomUUID()}`;const body={courseId:C,type:'MATERIAL',title,content:'此內容只給本站C課程學生',url:'https://github.com/example/material',published:true};try{await rejects(()=>saveLearningResource(ta,body),403);await saveLearningResource(tb,body);const row=await db.campusResource.findFirstOrThrow({where:{title}});assert.ok((await workspaceData('learning',a)).learningResources?.some(r=>r.id===row.id));assert.ok(!(await workspaceData('learning',b)).learningResources?.some(r=>r.id===row.id));await saveLearningResource(tb,{...body,id:row.id,version:row.version,published:false});assert.ok(!(await workspaceData('learning',a)).learningResources?.some(r=>r.id===row.id));}finally{await db.campusResource.deleteMany({where:{title}});}});
+
+test('leave forms preserve legacy drafts while accepting the expanded campus test categories', async () => {
+    const actor = await demoLogin('student-a');
+    for (const type of ['事假（本站測試）', '病假（本站測試）', '其他（本站測試）', '公假', '心理健康假', '育嬰假']) {
+        const leave = await saveLeave(actor, { type, startAt: '2031-01-06T10:00:00+08:00', endAt: '2031-01-06T11:00:00+08:00', reason: '假別相容性回歸驗證', proofNote: '', requestKey: randomUUID() });
+        assert.equal(leave.type, type);
+        await db.leaveRequest.delete({ where: { id: leave.id } });
+    }
+});

@@ -22,3 +22,9 @@ test('相同查詢合併執行；併發超量拒絕，失敗後釋放容量',asy
  release();await pending;await assert.rejects(()=>admission.run(async()=>{throw Error('failed');}));
  assert.equal(await admission.run(async()=>42),42);
 });
+test('即使快取很快仍以每秒預算保護，下一秒恢復',async()=>{
+ let now=0;const admission=new ReadAdmission(8,2,()=>now);
+ assert.equal(await admission.run(async()=>1),1);assert.equal(await admission.run(async()=>2),2);
+ await assert.rejects(()=>admission.run(async()=>3),e=>e instanceof CatalogOverloaded);
+ now=1000;assert.equal(await admission.run(async()=>4),4);
+});

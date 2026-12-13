@@ -6,9 +6,14 @@ export class CatalogOverloaded extends AppError {
 }
 export class ReadAdmission {
   private active=0;
-  constructor(private readonly limit:number){}
+  private windowStart=0;
+  private received=0;
+  constructor(private readonly limit:number,private readonly budget=160,private readonly now=Date.now){}
   async run<T>(work:()=>Promise<T>):Promise<T>{
-    if(this.active>=this.limit)throw new CatalogOverloaded();
+    const now=this.now();
+    if(now-this.windowStart>=1000){this.windowStart=now;this.received=0;}
+    if(this.active>=this.limit||this.received>=this.budget)throw new CatalogOverloaded();
+    this.received++;
     this.active++;
     try{return await work();}finally{this.active--;}
   }

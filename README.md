@@ -2,6 +2,8 @@
 
 非官方私人測試網站。校方公開課程附來源快照；選課規劃、作業、歷程、請假、場地及回饋僅儲存於本站，未送交學校。禁止輸入學校帳密、驗證碼、學校 Cookie 或敏感醫療文件。
 
+本輪需求與未完成項目請先看 [2026-12-14驗收對照](docs/requirements-verification-20261214.md)。安全修補已更新至Next.js 16.5.1；工作分支尚未合併正式版。
+
 ## 本機啟動
 
 保留目前專案及 .env，不要重新建立 Next.js 專案。
@@ -16,7 +18,7 @@ npm run dev -- --hostname 127.0.0.1 --port 3000
 
 ## 可操作功能
 
-- `/courses/public`：1151 公開課程原始快照；`/courses`：同一批真實課程的規劃入口。原42門虛構課程已移除，來源未公布容量就不推定有名額。
+- `/courses/public`：1151 公開課程原始快照；`/courses`：公開快照及明確標示的本地課程規劃入口，含模糊搜尋與全時段空堂篩選。原42門虛構課程已移除，來源未公布容量就不推定有名額。
 - `/planner`、`/timetable`：私人方案、週次及各節時間衝堂、確認、複製、課表、列印、ICS／JSON。
 - `/learning`：本站學習清單、測試作業、歷史繳交版本、授課測試教師評閱。公開教師姓名與本站測試角色分開。
 - `/portfolio`：私人歷程新增、編輯、發布、搜尋、匯出及刪除。進度來自獨立本站採認資料，不把規劃或作業分數當已修學分。
@@ -24,6 +26,7 @@ npm run dev -- --hostname 127.0.0.1 --port 3000
 - `/announcements`、`/calendar`、`/map`、`/library`、`/reservations`、`/life`、`/feedback`：八大首頁入口的其餘七項服務，持久化收藏、事件、預約、回饋與回覆。場地全為本站測試；地圖為校區位置示意，不作導航。待核實連結停用。
 - `/portal`、`/notifications`、`/sync`：官方離站連結、站內通知與伺服器本站待辦同步，重送去重、失敗可重試，沒有登入校方私人系統。
 - `/profile`、`/preferences`：名稱、私人備註、偏好、通知、本站密碼、個人匯出及獨立帳號刪除。
+- `/admin/catalog`：管理員CSV／JSON欄位對應、逐列預覽、確認原子發布、編輯／軟下架及回執；公開快照不可覆寫。
 - `/admin`：角色啟停、帳號建立、資源發布下架、場地維護、回饋處理、課程顯示備註、測試教師指派、獨立採認資料、同步及稽核。最後一個有效管理員不可停用或降級。公開課程事實由來源快照維護，不提供編造校方課程的 CRUD。
 
 首頁固定保留八大模組。未串接官方公告、私人學籍、正式成績、借閱或場地即時庫存。資料沒有公開分享功能，歷程發布仍僅本人可見。本站先修規則與25學分上限是可調的測試規則，並非校方政策。
@@ -75,3 +78,12 @@ Session使用隨機32bytes憑證，資料庫僅存雜湊；正式Cookie為Secure
 私人部署使用 `deploy/Dockerfile`、`deploy/compose.yaml` 與 Caddy，資料放在持久 volume。全新的私人環境使用 `npm run private:init`，不建立示範帳號或練習資料；第一位獨立管理員由 `npm run private:admin` 接收標準輸入建立。完整逐步文件在 [朋友連線部署方案](docs/private-deployment.md)。
 
 `npm run test:deploy` 驗證新庫、私人初始化、管理員、備份輪替及 Compose 設定；需要 Docker Compose 用戶端，不必啟動引擎。**Docker 映像實際建置、遠端 HTTPS 及主機驗收尚未執行。** 目前沒有購買網域、主機或建立遠端網址。
+
+## AI Project Control Center 與 C2
+
+私人控制中心：https://ntunhs-ai-project-control.lemonycloud1.chatgpt.site 。這是獨立管理應用，與校園使用者登入及資料庫隔離。
+
+先讀 [目前狀態](docs/PROJECT_STATE.md)、[接續入口](docs/HANDOFF.md)、[C2政策](docs/C2_AUTONOMY_POLICY.md) 與 [阻礙](docs/BLOCKERS.md)。
+`node scripts/apcc-sync.mjs` 可同步所有 GitHub PR（包含 Fork）與分支、提交、Issues、CI及部署；本機輸出位於被忽略的 `.apcc-state`，資料不完整會返回非零。
+`node --test tests/apcc-policy.test.mjs tests/apcc-sync.test.mjs` 驗證管理門檻與同步失敗處理。
+CI提案仍未啟用；沒有背景AI、自動合併或完整系統遠端Staging的啟用宣告。

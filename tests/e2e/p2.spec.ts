@@ -6,8 +6,8 @@ const headers = { Origin: 'http://127.0.0.1:3101' };
 const A = 'ntunhs-1151-111200002011A0';
 test('T01 public course search → student plan → real course timetable and ICS', async ({ page }) => {
     await page.goto('/courses?q=111200002011A0');
-    await expect(page.getByRole('heading', { name: '找到 1 門公開課程' })).toBeVisible();
-    await page.getByRole('link', { name: '查看課程與加入方案 →' }).click();
+    await expect(page.getByRole('heading', { name: '找到 1 門課程' })).toBeVisible();
+    await page.getByRole('link', { name: '查看課程與加入方案' }).click();
     await expect(page.getByRole('heading', { name: '進階國文', exact: true })).toBeVisible();
     await page.request.post('/api/auth/demo', { headers, data: { accountId: 'student-a' } });
     const created = await page.request.post('/api/plans', { headers, data: { name: `公開規劃-${randomUUID()}`, termId: 'ntunhs-1151', requestKey: randomUUID() } });
@@ -61,7 +61,7 @@ test('T10 all eight service links work and mobile forms do not overflow', async 
     for (const route of ['/announcements', '/calendar', '/map', '/library', '/reservations', '/life', '/feedback', '/learning', '/leave', '/portfolio', '/preferences', '/portal', '/notifications', '/sync']) {
         await page.goto(route);
         await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
-        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${width} ${route}`).toBe(true);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${width} ${route}: ${JSON.stringify(await page.evaluate(()=>[...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>({tag:e.tagName,cls:e.className,text:e.textContent?.slice(0,30)}))))}`).toBe(true);
     }
     await page.screenshot({ path: `test-results/full-services-${width}.png`, fullPage: true });
 } expect(errors).toEqual([]); expect(remote).toEqual([]); });
@@ -69,20 +69,20 @@ test('T07/T08 public hidden resource, admin authority, origin and unknown ID gua
 test('T03 browser leave draft → two separate teacher reviews → student notification', async ({ page }) => { let id = ''; const reason = `逐課審核測試-${randomUUID()}`; try {
     await page.request.post('/api/auth/demo', { headers, data: { accountId: 'student-a' } });
     await page.goto('/leave');
-    const form = page.locator('section').filter({ has: page.getByRole('heading', { name: '建立請假草稿', exact: true }) });
-    await form.getByLabel('開始（台北時間）', { exact: true }).fill('2026-11-02T10:00');
-    await form.getByLabel('結束（台北時間）', { exact: true }).fill('2026-11-06T10:00');
-    await form.getByLabel('原因（至少5字）', { exact: true }).fill(reason);
-    await form.getByRole('button', { name: '儲存請假草稿' }).click();
+    const form = page.locator('section').filter({ has: page.getByRole('heading', { name: '請假申請表', exact: true }) });
+    await form.getByLabel('請假開始時間（台北時間） *', { exact: true }).fill('2026-11-02T10:00');
+    await form.getByLabel('請假結束時間（台北時間） *', { exact: true }).fill('2026-11-06T10:00');
+    await form.getByLabel('請假事由（至少 5 個字） *', { exact: true }).fill(reason);
+    await form.getByRole('button', { name: '建立假單並自動比對課程' }).click();
     await expect(page.getByRole('status')).toHaveText('本站模擬完成，未送交學校');
     const requests = (await (await page.request.get('/api/workspace?view=leave')).json()).requests;
     id = requests.find((r: {
         reason: string;
     }) => r.reason === reason).id;
     const item = page.locator('section').filter({ has: page.locator('p.preserve-lines').filter({ hasText: reason }) });
-    await item.getByRole('button', { name: '檢查受影響的本站課程' }).click();
-    await item.getByRole('button', { name: '提交給本站測試教師' }).click();
-    await expect(item.getByRole('heading', { name: /待審/ })).toBeVisible();
+    await expect(item.getByRole('button', { name: /送出請假申請/ })).toBeEnabled();
+    await item.getByRole('button', { name: /送出請假申請/ }).click();
+    await expect(item.getByText('待審核',{exact:true}).first()).toBeVisible();
     for (const teacher of ['teacher-a', 'teacher-b']) {
         await page.request.post('/api/auth/demo', { headers, data: { accountId: teacher } });
         await page.goto('/review/leave');
@@ -93,7 +93,7 @@ test('T03 browser leave draft → two separate teacher reviews → student notif
     await page.request.post('/api/auth/demo', { headers, data: { accountId: 'student-a' } });
     await page.goto('/leave');
     const final = page.locator('section').filter({ has: page.locator('p.preserve-lines').filter({ hasText: reason }) });
-    await expect(final.getByRole('heading', { name: /全數通過/ })).toBeVisible();
+    await expect(final.getByText(/全數通過/).first()).toBeVisible();
     await page.goto('/notifications');
     await expect(page.getByRole('main').getByRole('heading', { name: /本站請假審核結果已更新/ }).first()).toBeVisible();
 }

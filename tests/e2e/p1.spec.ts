@@ -37,7 +37,7 @@ test("browser login, save and reload, logout and protected-page redirect",async(
 test("mobile 360 / tablet 768 / desktop 1440 have usable navigation and no page overflow",async({page})=>{
  for(const width of [360,768,1440]){
  await page.setViewportSize({width,height:900});await page.goto("/login");await page.getByRole("button",{name:/教師 A 僅查看/}).click();await expect(page).toHaveURL(/dashboard/);
- await page.getByText("工作區導覽",{exact:true}).click();await page.getByRole("link",{name:"教師工作區",exact:true}).click();await expect(page.getByRole("heading",{name:"逐課請假審核",exact:true})).toBeVisible();
+ if(width<=700)await page.getByText("開啟工作區導覽",{exact:true}).click();await page.getByRole("link",{name:"教師工作區",exact:true}).click();await expect(page.getByRole("heading",{name:"逐課請假審核",exact:true})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
  await page.screenshot({path:`test-results/p1-teacher-${width}.png`,fullPage:true});await page.getByRole("button",{name:"登出本站"}).click();await expect(page).toHaveURL(/login/);
  }

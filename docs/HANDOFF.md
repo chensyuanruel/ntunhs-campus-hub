@@ -1,13 +1,15 @@
-# 新Session快速接續
+# 下次工作接續
 
-最後查核：2026-12-03T19:43:33.674985+00:00（UTC；畫面使用 Asia/Taipei）。來源：本機 Git、GitHub API、實際命令及 Sites API。
+最後更新：2026-12-14T00:13:06+08:00，Asia/Taipei。
 
-先讀 PROJECT_STATE.md、BLOCKERS.md及本機git status，然後從base repo pulls完整同步所有PR與Fork。不要以本文件或origin/main快照代替即時API。
+先讀本檔、PROJECT_STATE.md、BLOCKERS.md及 `git status --short`，再執行 `node scripts/apcc-sync.mjs --gh` 並檢查coverage，包含外部Fork PR。執行時重新確認遠端Head/Base，不沿用歷史批准或測試。
 
-工作分支 codex/apcc-control-foundation；PR3分支 codex/pr1-compatibility-fixes，Head 7fc890d。PR2的CI批准綁定22637b2與其提案內容；後續版本不能沿用模糊舊批准。
+目前工作分支 `codex/course-requirements-20261213`；安全修補 `34bd415`、功能 `ac24dd8`、無障礙修正 `895ac65`。確切驗證來源、命令與證據以 `docs/course-verification.json` 為準。後續文件提交不代表不同程式版本已重新測試。
 
-APCC獨立Sites來源已取回 /private/tmp/apcc-existing/.sites-checkout，專案ID見DEPLOYMENT.md。此/tmp路徑不是永久依賴：後續用Sites source helper重新開啟相同ID，不建立新Site。原始碼已由獨立來源Git保存。
+需求對照入口：`docs/requirements-verification-20261214.md`。私人來源 `.apcc-state/course-sources/requirements.pdf`／project.pptx；課程評分原檔含個人成績，禁止提交或批量公開。
 
-本機證據 /private/tmp/apcc-run-evidence；不可批量上傳。APCC服務憑證只在工具記憶體，不存檔。若登入尚未完成，請擁有者在私人APCC頁使用自己的Sites持有人帳號登入。
+核心檔：course-search.ts、catalog.ts、course-management.ts、plan-replacement.ts；頁面 `/courses`、`/admin/catalog`、`/timetable`。所有新寫入沿用伺服器角色、所有權、Origin、版本及交易。沒有新增Schema或改角色。預覽匯入使用SyncJob獨立scope，不能被一般通知同步重送覆寫。
 
-優先：APCC雲端同步修復已驗證，需取得CI／安全升級批准、完成安全修補後重跑E2E及前後畫面、選擇已有持久主機提供真實Staging。不要直接合併PR1。
+下一步：先處理真正未完成的FR-10批准、單一目前試排相容規則、NF-P1/P2，以及有持久SQLite儲存的遠端Staging。未取得批准不得改核心權限／正式部署服務；不要整包合併PR #5。PR #5是 `hellow5418888:ly`，不能只查主倉庫分支。
+
+本機測試紀錄在忽略目錄 `.apcc-state`；正式資料、學校憑證及付費API未接入。不要在原庫seed驗收資料。APCC舊來源的/tmp路徑不是永久依賴；需修改該應用時從既有Sites專案取回，勿建立第二個APCC或假裝有24小時AI。

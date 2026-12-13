@@ -43,5 +43,28 @@
   },
   "evidenceDirectory": "/private/tmp/apcc-run-evidence",
   "liveSource": "GitHub REST API; APCC server snapshot",
-  "managementPr": 4
+  "managementPr": 4,
+  "courseRequirementsWork": {
+    "updatedAt": "2026-12-14T00:15:30+08:00",
+    "repository": "chensyuanruel/ntunhs-campus-hub",
+    "branch": "codex/course-requirements-20261213",
+    "testedSourceSha": "895ac65b4bd7202082213ca6cb7c56e77c2a6cce",
+    "baseSha": "6ec67951bfa7d8c9d3fa20fdc703af0932fe7c82",
+    "pr": 6,
+    "status": "Awaiting Approval",
+    "functionalTests": 70,
+    "browserTests": 25,
+    "policyTests": 15,
+    "build": "PASS",
+    "auditVulnerabilities": 0,
+    "productionDeployment": "BLOCKED",
+    "details": "docs/requirements-verification-20261214.md",
+    "evidence": "docs/course-verification.json",
+    "latestExternalForkPR": {
+      "number": 5,
+      "headSha": "66335b501bae5b256fe984802df3fb7563855e8e",
+      "state": "Open",
+      "decision": "Do not wholesale merge"
+    }
+  }
 }

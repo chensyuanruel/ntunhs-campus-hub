@@ -2,6 +2,10 @@
 
 最後查核：2026-12-14，Asia/Taipei。實際運行程式 `ecdd3eb10401a3450d91ed08af8de2456c568685`。
 
+## 跨電腦交接
+
+已依使用者要求準備私人雲端主機交接；先讀[HOST_TRANSFER.md](HOST_TRANSFER.md)。現有網站仍由原Mac運行，另一台電腦尚未完成搬遷。交接備份不是即時同步；最終切換前必須停止舊機寫入並取得最後一致性備份，不能雙主各寫SQLite。
+
 ## 現在可用
 
 完整互動測試網站：https://eden-netscape-rich-taylor.trycloudflare.com/ 。使用者已明確批准Cloudflare臨時HTTPS、原五帳號一次性密碼啟用、獨立擁有者、Mac持續開啟及不新增費用。原五個ID、角色、偏好與業務資料保留；示範登入關閉。私人帳密／啟用碼僅本機權限600檔案，不讀出至聊天或提交Git。

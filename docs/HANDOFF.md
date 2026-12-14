@@ -30,3 +30,5 @@ GitHub每次重新同步。外部PR #1 Head3100793、#5 Head66335b5仍Open；本
 完整互動遠端網址仍BLOCKED：自動批准審查拒絕建立Cloudflare公開通道，要求明確的公開方式、私人資料範圍與存取控制批准；沒有通道啟動，也未用舊腳本繞過。使用者的非同步批准問題已提出，須等明確答覆，不以時間或預選值當同意。具體方案見proposals/interactive-public-preview.md，包括保留原五個帳號ID／資料、將無密碼示範身分改為一次性重設的密碼登入、另建擁有者、私人功能沿用權限，以及Mac須保持開啟。帳號轉換尚未執行。
 
 本機部署包位置記錄在忽略檔.apcc-state/interactive-package.json；不要讀出或公開私人資料庫。原庫及.env未修改，未在原庫seed。批准後只發布對應已測SHA，先備份，再依批准範圍處理帳號、HTTPS／APP_ORIGIN及遠端驗收；不要把舊Sites成果頁當完整互動版。原生選課三表、Google同步、圖書個人服務等原阻礙仍有效。
+
+本輪已推送[Draft PR #8](https://github.com/chensyuanruel/ntunhs-campus-hub/pull/8)，增量目標為PR #7分支；未合併main、未啟動公開通道。上方非同步部署批准問題仍須明確答覆，不能把預選或未回覆視為同意。

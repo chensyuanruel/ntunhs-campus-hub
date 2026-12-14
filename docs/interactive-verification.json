@@ -5,7 +5,7 @@
   "branch": "codex/interactive-release-20261214",
   "baseSha": "f4da6abe0fdc150dce9106e2999883f6a4d0a513",
   "testedSourceSha": "ecdd3eb10401a3450d91ed08af8de2456c568685",
-  "pullRequest": null,
+  "pullRequest": 8,
   "checks": [
     {
       "id": "functional-tests",
@@ -93,5 +93,6 @@
   "aiRuntimeContinuous": false,
   "paidServiceAdded": false,
   "reference": "https://penguoyu.github.io/Ntunhs/",
-  "method": "Independent implementation of observed interaction ideas; no third-party source code, identities, grades, simulated capacities, ratings or lottery results imported"
+  "method": "Independent implementation of observed interaction ideas; no third-party source code, identities, grades, simulated capacities, ratings or lottery results imported",
+  "pullRequestUrl": "https://github.com/chensyuanruel/ntunhs-campus-hub/pull/8"
 }

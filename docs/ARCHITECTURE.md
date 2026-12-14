@@ -17,3 +17,9 @@ APCC：獨立 Sites Git 來源的 Worker ESM，沿用既有架構；owner-only S
 
 
 本輪更新：2026-12-14T00:16:12+08:00，來源為實際原始碼、GitHub同步與[需求驗收](requirements-verification-20261214.md)。
+
+## 2026-12-14 校方角度增量
+
+沿用上述框架與資料庫。擁有者明確批准管理分權／一次性重設：User附加adminScope及passwordResetRequired，PasswordReset只保存雜湊／期限／使用狀態。Plan附加current與每人每學期部分唯一索引；歷史不刪。原庫未改，僅隔離副本遷移並逐表驗證。
+
+公開圖書Atom由固定host後端讀取，受限XML解析及公開短快取；不帶學校Cookie、無可借數就標UNKNOWN。地圖ODbL資料與Dijkstra在站內，定位僅瀏覽器記憶體。詳見[institution驗收](institution-verification-20261214.md)。原生選課三表待明確批准，未寫入schema。

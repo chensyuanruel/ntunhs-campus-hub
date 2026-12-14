@@ -7,7 +7,7 @@
   "testedSourceSha": "568bf067d4a9e1c540b52bb8d8138c0408b2ba6f",
   "baseSha": "47a7329aec56dc98ea8591a01e21eaa9187be57e",
   "basePullRequest": 6,
-  "pullRequest": null,
+  "pullRequest": 7,
   "state": "Preview Ready; native registration Awaiting Approval",
   "risk": "HIGH: owner approved scoped administration and one-time password resets for isolated implementation and testing; no production approval",
   "merged": false,
@@ -164,8 +164,13 @@
       "availability": "local ignored raw evidence"
     },
     {
-      "path": ".apcc-state/snapshot.json",
-      "sha256": "e7961a7d2be6e694445b616be1e4b7bd8a165a3e9e2cebfef59fc338b7702f4c",
+      "path": ".apcc-state/institution-github-final.json",
+      "sha256": "585bb945f34b04456e70a9ef3a9d33e0d73c3eeaf92db71f3976c57725a6fe0b",
+      "availability": "local ignored raw evidence"
+    },
+    {
+      "path": ".apcc-state/institution-github-final.log",
+      "sha256": "20b7166dbf9f6d9064225d14104cfffd867a4d37146b78476ca26aa9f6c1e24d",
       "availability": "local ignored raw evidence"
     }
   ],
@@ -209,56 +214,67 @@
   ],
   "dependencyLockSha256": "448e71b231d3641f35d057360c1fda781d7ffe366b89ccc1653b6f965cc89e79",
   "github": {
-    "syncedAt": "2026-12-14T03:04:27.813Z",
+    "syncedAt": "2026-12-14T03:18:19.518Z",
     "complete": true,
     "coverage": {
       "repository": {
         "status": "PASS",
-        "checkedAt": "2026-12-14T03:03:55.984Z",
+        "checkedAt": "2026-12-14T03:17:48.106Z",
         "source": "https://api.github.com/repos/chensyuanruel/ntunhs-campus-hub"
       },
       "prs": {
         "status": "PASS",
-        "checkedAt": "2026-12-14T03:03:56.602Z",
+        "checkedAt": "2026-12-14T03:17:48.748Z",
         "source": "https://api.github.com/repos/chensyuanruel/ntunhs-campus-hub/pulls?state=all"
       },
       "issues": {
         "status": "PASS",
-        "checkedAt": "2026-12-14T03:03:57.667Z",
+        "checkedAt": "2026-12-14T03:17:49.507Z",
         "source": "https://api.github.com/repos/chensyuanruel/ntunhs-campus-hub/issues?state=all"
       },
       "branches": {
         "status": "PASS",
-        "checkedAt": "2026-12-14T03:03:58.399Z",
+        "checkedAt": "2026-12-14T03:17:50.155Z",
         "source": "https://api.github.com/repos/chensyuanruel/ntunhs-campus-hub/branches"
       },
       "forks": {
         "status": "PASS",
-        "checkedAt": "2026-12-14T03:03:58.932Z",
+        "checkedAt": "2026-12-14T03:17:50.725Z",
         "source": "https://api.github.com/repos/chensyuanruel/ntunhs-campus-hub/forks"
       },
       "commits": {
         "status": "PASS",
-        "checkedAt": "2026-12-14T03:03:59.524Z",
+        "checkedAt": "2026-12-14T03:17:51.257Z",
         "source": "https://api.github.com/repos/chensyuanruel/ntunhs-campus-hub/commits"
       },
       "workflows": {
         "status": "PASS",
-        "checkedAt": "2026-12-14T03:04:00.029Z",
+        "checkedAt": "2026-12-14T03:17:51.728Z",
         "source": "https://api.github.com/repos/chensyuanruel/ntunhs-campus-hub/actions/workflows"
       },
       "runs": {
         "status": "PASS",
-        "checkedAt": "2026-12-14T03:04:00.548Z",
+        "checkedAt": "2026-12-14T03:17:52.250Z",
         "source": "https://api.github.com/repos/chensyuanruel/ntunhs-campus-hub/actions/runs"
       },
       "deployments": {
         "status": "PASS",
-        "checkedAt": "2026-12-14T03:04:01.051Z",
+        "checkedAt": "2026-12-14T03:17:52.778Z",
         "source": "https://api.github.com/repos/chensyuanruel/ntunhs-campus-hub/deployments"
       }
     },
     "prs": [
+      {
+        "number": 7,
+        "state": "open",
+        "draft": true,
+        "headSha": "b4c3db27f149b537f9db8d8e020a952dc8526b73",
+        "baseSha": "47a7329aec56dc98ea8591a01e21eaa9187be57e",
+        "sourceRepository": "chensyuanruel/ntunhs-campus-hub",
+        "sourceBranch": "codex/institution-portal-20261214",
+        "commits": 3,
+        "files": 78
+      },
       {
         "number": 6,
         "state": "open",
@@ -350,5 +366,6 @@
     "autoMergeEnabled": false,
     "continuousAIRuntime": false
   },
-  "testScope": "All automated writes used p1-test.db or temporary databases. Original dev.db copied read-only; 35 old business tables verified by all original column hashes and counts after additive migrations. No original account password was reset. Documentation-only commits after testedSourceSha do not authorize new head auto-merge."
+  "testScope": "All automated writes used p1-test.db or temporary databases. Original dev.db copied read-only; 35 old business tables verified by all original column hashes and counts after additive migrations. No original account password was reset. Documentation-only commits after testedSourceSha do not authorize new head auto-merge.",
+  "pullRequestUrl": "https://github.com/chensyuanruel/ntunhs-campus-hub/pull/7"
 }

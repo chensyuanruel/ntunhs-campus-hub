@@ -18,3 +18,5 @@
 GitHub每次重新同步。外部PR #1 Head3100793、#5 Head66335b5仍Open；本分支已有PR1歷史及PR3相容修正，不重複合併，不整包覆寫PR5。私人PDF／PPT／個人成績仍只在原工作區忽略目錄，禁止上傳。
 
 新版 http://127.0.0.1:3211 限本機，舊3101保留。既有Sites展示與私人APCC本輪未重發／未復驗雲端登入；無遠端動態Staging、已啟用CI、自動合併或持續AI Runtime宣告。
+
+本輪已推送 [Draft PR #7](https://github.com/chensyuanruel/ntunhs-campus-hub/pull/7)，增量目標為PR #6分支；不自動合併。

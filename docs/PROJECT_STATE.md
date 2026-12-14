@@ -13,3 +13,5 @@
 新版 http://127.0.0.1:3211 使用原資料隔離副本，伺服器保留；原3101為前輪。完整動態遠端Staging／Production未建立，舊Sites展示不是本輪版本。私人APCC本輪未重發／雲端復驗；無人值守CI、自動合併、持續AI未啟用。
 
 沒有新增付費服務、付費API、學校憑證或修改協作者Fork。新增依賴僅固定fast-xml-parser 5.12.1。組員分工仍待確認，不以提交者推定負責人。
+
+本輪已推送 [Draft PR #7](https://github.com/chensyuanruel/ntunhs-campus-hub/pull/7)，增量目標為PR #6分支；不自動合併。

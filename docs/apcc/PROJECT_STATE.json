@@ -87,7 +87,7 @@
     "details": "docs/institution-verification-20261214.md",
     "evidence": "docs/institution-verification.json",
     "productionDeployed": false,
-    "pullRequest": null,
+    "pullRequest": 7,
     "checks": [
       {
         "id": "typecheck",
@@ -177,6 +177,8 @@
         "status": "NOT APPLICABLE",
         "reason": "Owner deferred floors for this iteration"
       }
-    ]
+    ],
+    "pullRequestUrl": "https://github.com/chensyuanruel/ntunhs-campus-hub/pull/7",
+    "lastGithubSync": "2026-12-14T03:18:19.518Z"
   }
 }

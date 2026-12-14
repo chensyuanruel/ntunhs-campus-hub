@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "NTUNHS Campus Hub",
-  description: "非官方私人測試平台，包含附來源的校方公開課程快照；校務操作僅為本站模擬。",
+  description: "以校方角度設計的整合校園入口：課程、學習、圖書與校園路線；目前為專題驗證環境。",
   robots: { index: false, follow: false },
 };
 

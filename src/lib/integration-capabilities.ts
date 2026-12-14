@@ -4,7 +4,7 @@
 export const officialIntegrationLinks = {
   services: "https://www.ntunhs.edu.tw/p/412-1000-119.php?Lang=zh-tw",
   courseQuery: "https://system10.ntunhs.edu.tw/AcadInfoSystem/Modules/QueryCourse/QueryCourse.aspx",
-  enrollment: "https://system8.ntunhs.edu.tw/myNTUNHS_student/Modules/Main/Index_student.aspx?first=true",
+  enrollment: "https://system16.ntunhs.edu.tw/myNTUNHS_coc/",
 } as const;
 
 export function integrationCapabilities() {
@@ -24,15 +24,17 @@ export function integrationCapabilities() {
       fallback: "ICS_DOWNLOAD",
     },
     library: {
-      enabled: false,
-      state: "NOT_CONFIGURED",
-      reason: "尚未取得館藏查詢 API；館藏數量與可借狀態未知，請複製書名或 ISBN 至官方入口查詢。",
+      enabled: true,
+      state: "PUBLIC_CATALOG_CONNECTED",
+      holdingsAvailable:false,
+      reason: "站內已整合真實公開館藏書目；即時可借狀態仍未知，不捏造館藏數量。",
       fallbackUrl: officialIntegrationLinks.services,
     },
     classroom: {
-      enabled: false,
-      state: "DEMONSTRATION_ONLY",
-      reason: "尚未建立經校方核實的教室樓層資料；F601 僅提供需求文件的互動示例。",
+      enabled: true,
+      state: "CAMPUS_ROUTES",
+      floorNavigation:false,
+      reason: "已整合校本部路網、定位及路線動畫；室內樓層與現場障礙尚未核實。",
       fallbackUrl: officialIntegrationLinks.services,
     },
     source: {

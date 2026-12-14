@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
-import { classroomDemonstration, formatReferralCourseList, integrationCapabilities, officialIntegrationLinks, type ReferralCourse } from "@/lib/integration-capabilities";
+import Link from "next/link";
+import { useId, useState } from "react";
+import { formatReferralCourseList, integrationCapabilities, officialIntegrationLinks, type ReferralCourse } from "@/lib/integration-capabilities";
 import styles from "./course-resources.module.css";
 
 const capability = integrationCapabilities();
@@ -24,29 +25,6 @@ function CopyText({ text, label }: { text: string; label: string }) {
   </div>;
 }
 
-function ClassroomDialog({ room }: { room: string }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const titleId = useId();
-  const preview = classroomDemonstration(room);
-  function restoreFocus() { trigger.current?.focus(); }
-  return <>
-    <button ref={trigger} type="button" className={styles.roomButton} onClick={() => dialog.current?.showModal()} aria-haspopup="dialog">{room}・查看位置</button>
-    <dialog className={styles.dialog} ref={dialog} aria-labelledby={titleId} onClose={restoreFocus} onCancel={restoreFocus} onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
-      <div className={styles.dialogHeader}><div><span className={styles.tag}>{preview.available ? "需求文件示例" : "位置待核實"}</span><h3 id={titleId}>{preview.room} 教室資訊</h3></div><button type="button" className="subtle-button" onClick={() => dialog.current?.close()} aria-label="關閉教室資訊">關閉</button></div>
-      {preview.available ? <>
-        <p className={styles.warning}>{preview.warning}</p>
-        <div className={styles.floor} role="img" aria-label="F601 互動示例：六樓走道、樓梯與示例教室的位置示意，非實際平面圖">
-          <div className={styles.floorStairs}>樓梯<br /><small>示例</small></div><div className={styles.floorCorridor}>六樓走道（示例）</div><div className={styles.floorRoom}>F601<br /><small>示例教室</small></div>
-        </div>
-        <p className={styles.meta}>示例來源：{preview.source}；文件版次日期：{preview.documentVersionDate}。此日期不是校方地圖更新時間。</p>
-      </> : <p className={styles.warning}>目前沒有 {preview.room} 的經核實樓層資料。請複製教室代碼，從校方服務索引查找校園地圖或向系所確認。</p>}
-      <CopyText text={preview.room} label="複製教室代碼" />
-      <a className={styles.external} href={officialIntegrationLinks.services} target="_blank" rel="noopener noreferrer">校方服務索引（查找校園地圖）</a>
-    </dialog>
-  </>;
-}
-
 export type CourseResourceProps = {
   course: ReferralCourse & { rooms?: readonly string[]; sourceUrl?: string };
   textbook?: { title?: string; isbn?: string };
@@ -60,13 +38,13 @@ export function CourseResources({ course, textbook }: CourseResourceProps) {
     <div className={styles.heading}><div><p className={styles.eyebrow}>課程周邊資源</p><h2 id={`${queryId}-title`}>找到教室，也找到學習資源</h2></div><span className={styles.tag}>第一階段・官方入口</span></div>
     <div className={styles.resourceGrid}>
       <article className={styles.resourceCard}><span className={styles.icon} aria-hidden="true">教</span><h3>教室位置</h3><p>點選代碼查看已提供的資訊；未核實的位置會清楚標示。</p>
-        <div className={styles.roomList}>{rooms.length ? rooms.map(room => <ClassroomDialog key={room} room={room} />) : <p className={styles.warning}>來源未提供教室代碼，請先向授課單位確認。</p>}</div>
+        <div className={styles.roomList}>{rooms.length ? rooms.map(room => <Link key={room} className="subtle-button" href={`/map?room=${encodeURIComponent(room)}`}>{room}・規劃路線</Link>) : <p className={styles.warning}>來源未提供教室代碼，請先向授課單位確認。</p>}</div>
         <a className={styles.external} href={officialIntegrationLinks.services} target="_blank" rel="noopener noreferrer">校方服務索引</a>
       </article>
       <article className={styles.resourceCard}><span className={styles.icon} aria-hidden="true">書</span><h3>教材與館藏</h3><p>{textbook?.title ? `指定用書：${textbook.title}` : "公開課程快照沒有可確認的指定用書。可輸入書名或 ISBN 至官方入口查詢，版本仍須自行核對。"}</p>
         <label className={styles.label} htmlFor={queryId}>書名或 ISBN</label><input id={queryId} className={styles.input} value={query} maxLength={200} onChange={event => setQuery(event.target.value)} placeholder="例如：書名或 ISBN" />
-        <CopyText text={query.trim()} label="複製館藏查詢值" />
-        <p className={styles.warning}>館藏 API 尚未配置，借閱狀態未知；本站不顯示館藏數字或提供預約。</p>
+        <Link className="button" href={`/library?q=${encodeURIComponent(query.trim()||course.name)}`}>站內查詢這本書</Link>
+        <p className={styles.warning}>站內已整合圖書館公開書目查詢。即時借閱狀態尚待授權介面，不把未知顯示為0。</p>
         <a className={styles.external} href={officialIntegrationLinks.services} target="_blank" rel="noopener noreferrer">校方圖書與學習資源索引</a>
       </article>
     </div>

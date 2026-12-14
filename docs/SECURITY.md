@@ -9,3 +9,9 @@ APCC不讀取校園使用者資料、.env或正式DB。R2保存公開GitHub快�
 外部Fork程式只能在無Secrets隔離環境測試。CI提案使用contents:read、不保留checkout憑證，無pull_request_target執行PR程式。工作流程尚待批准。
 
 目前Next安全警示阻擋dev/build；npm audit顯示12項，其中1 critical、3 high。禁止停用檢查。原始測試日誌及截圖只保留本機，不批量嵌入雲端APCC。
+
+## 2026-12-14 管理分權／重設
+
+SYSTEM管理帳號，COURSE僅課程；交易內重查系統管理權、最後可用管理員保護、權限變更撤銷Session。重設碼32 bytes隨機、SHA-256保存、15分鐘、只交付一次、舊Session與舊密碼立即停用；本人使用後原子失效並bcrypt12改密。測試只用隔離帳號，沒有重設現有人密碼。
+
+公開館藏固定來源、大小／逾時／XML實體防護，無來源腳本執行；GPS不上傳／不儲存。測試碼不可當正式憑證，私人資料庫與學校教材不得提交。詳見本輪驗收及機器紀錄；npm audit 0不是不存在其他風險的保證。

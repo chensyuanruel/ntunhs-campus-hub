@@ -30,6 +30,7 @@
     "@prisma/client": "7.10.1",
     "bcryptjs": "3.0.3",
     "dotenv": "17.2.3",
+    "fast-xml-parser": "5.12.1",
     "next": "16.5.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",

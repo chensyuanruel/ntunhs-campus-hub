@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-03T19:55:13.249415+00:00",
+  "updatedAt": "2026-12-14T11:16:25+08:00",
   "repository": "chensyuanruel/ntunhs-campus-hub",
   "baseSha": "6ec67951bfa7d8c9d3fa20fdc703af0932fe7c82",
   "pr1": {
@@ -33,10 +33,11 @@
     "runtimeVersion": "source-sha256-7011442e76d6e1a45a86906c66af40cd78019231df37657ae8456c46b91b7168",
     "runtimeCheckedAt": "2026-12-03T19:55:13.249415+00:00",
     "lastGithubSync": "2026-12-03T19:55:09.532Z",
-    "openPrCount": 4
+    "openPrCount": 4,
+    "currentSessionVerification": "NOT REVERIFIED; historical runtime fields retained with their original timestamp"
   },
   "automation": {
-    "ci": "Awaiting Approval",
+    "ci": "not enabled",
     "autoMerge": "Blocked",
     "aiRuntime": "not configured",
     "backgroundAI": "idle"
@@ -76,6 +77,136 @@
       "recovery": 200,
       "status": "PASS",
       "formalEnvironment": "BLOCKED"
+    }
+  },
+  "currentWork": {
+    "branch": "codex/institution-portal-20261214",
+    "baseSha": "47a7329aec56dc98ea8591a01e21eaa9187be57e",
+    "testedSourceSha": "568bf067d4a9e1c540b52bb8d8138c0408b2ba6f",
+    "status": "Preview Ready; native registration Awaiting Approval",
+    "details": "docs/institution-verification-20261214.md",
+    "evidence": "docs/institution-verification.json",
+    "productionDeployed": false,
+    "pullRequest": 7,
+    "checks": [
+      {
+        "id": "typecheck",
+        "status": "PASS"
+      },
+      {
+        "id": "lint-zero-warnings",
+        "status": "PASS"
+      },
+      {
+        "id": "typescript-functional",
+        "status": "PASS",
+        "count": 78
+      },
+      {
+        "id": "python-public-parser",
+        "status": "PASS",
+        "count": 2
+      },
+      {
+        "id": "apcc-policy-sync",
+        "status": "PASS",
+        "count": 15
+      },
+      {
+        "id": "chrome-e2e-no-retries",
+        "status": "PASS",
+        "count": 29
+      },
+      {
+        "id": "production-build-restart",
+        "status": "PASS"
+      },
+      {
+        "id": "private-deployment-preparation",
+        "status": "PASS"
+      },
+      {
+        "id": "dependency-audit-known-vulnerabilities",
+        "status": "PASS",
+        "count": 0
+      },
+      {
+        "id": "original-database-copy-preservation-tables",
+        "status": "PASS",
+        "count": 35
+      },
+      {
+        "id": "original-accounts-preserved",
+        "status": "PASS",
+        "count": 5
+      },
+      {
+        "id": "native-registration-schema-approval",
+        "status": "BLOCKED"
+      },
+      {
+        "id": "google-calendar-sync",
+        "status": "BLOCKED"
+      },
+      {
+        "id": "library-live-holdings-and-personal-services",
+        "status": "BLOCKED"
+      },
+      {
+        "id": "real-iphone-safari-gps",
+        "status": "BLOCKED"
+      },
+      {
+        "id": "remote-dynamic-staging-production",
+        "status": "BLOCKED"
+      },
+      {
+        "id": "specified-formal-load-environment",
+        "status": "BLOCKED"
+      },
+      {
+        "id": "continuous-ai-runtime",
+        "status": "BLOCKED"
+      },
+      {
+        "id": "complete-iclass-parity",
+        "status": "BLOCKED"
+      },
+      {
+        "id": "floor-navigation",
+        "status": "NOT APPLICABLE",
+        "reason": "Owner deferred floors for this iteration"
+      }
+    ],
+    "pullRequestUrl": "https://github.com/chensyuanruel/ntunhs-campus-hub/pull/7",
+    "lastGithubSync": "2026-12-14T03:18:19.518Z",
+    "publicProgressDeployment": {
+      "checkedAt": "2026-12-14T04:53:15.764Z",
+      "timezone": "Asia/Taipei",
+      "projectId": "appgprj_6b0e76ac09748191b0ef8e1717fcf05e",
+      "audience": "public",
+      "siteUrl": "https://ntunhs-campus-hub-demo.lemonycloud1.chatgpt.site",
+      "progressUrl": "https://ntunhs-campus-hub-demo.lemonycloud1.chatgpt.site/updates/20261214/",
+      "versionId": "appgprj_6b0e76ac09748191b0ef8e1717fcf05e~appgver_cbd6e67d02ac8191a2b0f1ead5083937",
+      "versionNumber": 2,
+      "sourceSha": "395fa7422ab68b8deb8662ddd5527818051ef779",
+      "deploymentId": "appgdep_6b1f75e99aac8191bed69259c6c8ef6f",
+      "status": "succeeded",
+      "publishedAt": "2026-12-14T04:52:07.546757+00:00",
+      "campusSourceSha": "175e937b1b6ee15a80ada45d395aaabf78e4576c",
+      "testedCampusSourceSha": "568bf067d4a9e1c540b52bb8d8138c0408b2ba6f",
+      "type": "read-only public progress page with anonymous actual screenshots; not full Next.js production",
+      "verification": {
+        "localLinks": "PASS",
+        "scriptSyntax": "PASS",
+        "local360NoOverflow": "PASS",
+        "beforeAfterDeviceToggles": "PASS",
+        "remoteBrowserNoLogin": "PASS",
+        "remoteMobileImageNaturalWidth": 360,
+        "privateForms": 0
+      },
+      "fullInteractiveRemoteDeployment": "BLOCKED",
+      "paidServicesAdded": false
     }
   }
 }

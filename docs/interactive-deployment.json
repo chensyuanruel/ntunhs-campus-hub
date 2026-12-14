@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-14T20:42:09+08:00",
+  "timezone": "Asia/Taipei",
+  "status": "VERIFIED",
+  "environment": "Staging / temporary interactive team preview",
+  "url": "https://eden-netscape-rich-taylor.trycloudflare.com",
+  "runtimeSourceSha": "ecdd3eb10401a3450d91ed08af8de2456c568685",
+  "versionEndpoint": "https://eden-netscape-rich-taylor.trycloudflare.com/api/version",
+  "provider": "Cloudflare Quick Tunnel to owner Mac",
+  "persistentStorage": "owner Mac SQLite; original database preserved separately",
+  "originalAccountIdsPreserved": 5,
+  "ownerAccountCreated": true,
+  "originalRolesAndBusinessDataPreserved": true,
+  "authentication": "production password sessions; original demo identities secured with one-time reset; DEMO_AUTH=false",
+  "ownerApproval": "User explicitly approved Cloudflare temporary HTTPS, private password login and original permissions, retaining five IDs/data, one-time reset, separate owner, Mac remaining on and no added fees.",
+  "checks": {
+    "publicEndpointAndSecurityBoundaries": 8,
+    "remoteHttpsAndResponsiveBrowser": 28,
+    "processRestartPersistenceAndFixtureCleanup": 11,
+    "originalAccountAndDataPreservation": "PASS",
+    "manualInAppBrowser": "PASS: public home and password-only login viewed",
+    "physicalIphoneGps": "NOT RUN"
+  },
+  "evidence": [
+    {
+      "path": ".apcc-state/remote-initial-verification.json",
+      "sha256": "064b88c5e2b7728d7e5c378f2e7afd063964afd3759c0bec5a86dc9e6f2e03e4",
+      "availability": "local ignored raw evidence"
+    },
+    {
+      "path": ".apcc-state/remote-phase1-verification.json",
+      "sha256": "35b768f7b540d424fdeb0d5285c54a844545f33a642919ac867743d21600438a",
+      "availability": "local ignored raw evidence"
+    },
+    {
+      "path": ".apcc-state/remote-restart-verification.json",
+      "sha256": "0d5ace2182c9caab7d8836659001d8673098be6fa77a86e7bdd03c4ec1ff7438",
+      "availability": "local ignored raw evidence"
+    },
+    {
+      "path": ".apcc-state/account-conversion-verification.json",
+      "sha256": "b760585106734f2db7cc9c4d898372458d8e12c92cdc0853a4aa680b5fdc684b",
+      "availability": "local ignored raw evidence"
+    }
+  ],
+  "requiresMacRunning": true,
+  "hostnameMayChange": true,
+  "paidServicesAdded": false,
+  "githubMainMerged": false,
+  "unattendedAiRuntime": false,
+  "limits": [
+    "Temporary tunnel has no uptime guarantee",
+    "No physical iPhone/Safari GPS field test",
+    "School registrar transactions, Google sync and library personal services remain separate unfinished integrations"
+  ],
+  "secretsCommitted": false
+}

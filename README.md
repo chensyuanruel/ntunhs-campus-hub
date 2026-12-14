@@ -1,5 +1,8 @@
 # NTUNHS Campus Hub 北護智慧校園整合平台
 
+**目前可操作的完整互動測試網址：https://eden-netscape-rich-taylor.trycloudflare.com**。私人功能需登入；Mac與通道須保持運行、網址可能變更。帳號及資料保留、遠端驗收與限制見 [部署紀錄](docs/INTERACTIVE_DEPLOYMENT.md)。未新增費用。
+
+
 以校方角度重新設計整合服務的專題驗證網站，尚非校方正式服務。校方公開課程附來源快照；試排、作業、歷程、請假、場地及回饋儲存於本站，未寫入現行學校系統。禁止輸入學校帳密、驗證碼、學校 Cookie 或敏感醫療文件。
 
 [免登入公開成果頁：新版畫面、修改摘要與測試結果](https://ntunhs-campus-hub-demo.lemonycloud1.chatgpt.site/updates/20261214/)。完整互動版尚未遠端上線。

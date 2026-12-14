@@ -1,29 +1,15 @@
 # 專案目前狀態
 
-最後更新：2026-12-14，Asia/Taipei。最新[校方角度報告](institution-verification-20261214.md)與[機器證據](institution-verification.json)取代前輪的目前狀態；舊驗收保留歷史。
+最後查核：2026-12-14，Asia/Taipei。實際運行程式 `ecdd3eb10401a3450d91ed08af8de2456c568685`。
 
-分支 `codex/institution-portal-20261214`，獨立worktree；增量Base `47a7329`／PR #6，測試程式 `568bf067d4a9e1c540b52bb8d8138c0408b2ba6f`。main仍為 `6ec67951bfa7d8c9d3fa20fdc703af0932fe7c82`，未合併或部署本輪。
+完整互動測試版已部署：https://eden-netscape-rich-taylor.trycloudflare.com/ 。不是先前的唯讀Sites成果頁。密碼登入、原權限、原五帳號ID／資料保留，另建獨立擁有者；原五人由本人用一次性碼設定密碼。
 
-- 完成且已測：六項直接任務首頁、手機六項導覽全顯示；一鍵加入唯一目前試排，歷史保留；SYSTEM／COURSE分權、建立／啟停／調權；一次性重設碼、舊Session與舊密碼撤銷；真實圖書公開目錄站內查詢；校本部GPS授權、已連通路線及真實移動動畫。
-- 資料保留：原庫與.env未改；原dev.db備份副本套用兩個附加migration後，35原業務表原欄位／筆數／雜湊相同，5帳號保留。原資料庫未遷移。
-- 驗收：78功能、2 Python、15政策、29完整Chrome通過；TypeScript／ESLint無錯誤警告；build、正式重啟持久化、私人部署準備通過；npm audit 0。Chrome合成GPS不代表iPhone實地驗收。
-- 未完成：原生加退選及結果查證（三表待明確批准）、Google同步、即時可借數及個人圖書服務；樓層暫緩；完整iClass等價功能、正式規格壓測、遠端HTTPS／持久主機。
-- GitHub：完整覆蓋Repository、全狀態PR、Issues、Branches、Forks、Commits、Actions、Deployments。外部PR #1 `hellow5418888:Chan-li-yang` Head3100793、PR #5 `hellow5418888:ly` Head66335b5仍Open。完整SHA與時間見機器紀錄；本頁不是即時API。
+- 已完成且已測：六項直接任務首頁、同頁目前試排／移除、最多3課比較、直接篩選、本人採認學分與試排分離、同週同日及假日感知的換教室檢查、SYSTEM／COURSE分權、一次性重設、私人行事曆、真實公開書目、校本部定位路線動畫。詳見[功能驗收](interactive-verification-20261214.md)。
+- 遠端驗收：8項公開安全邊界、28項HTTPS／Chrome操作、11項重啟資料持久化與自建QA清理皆PASS；原五人資料比對PASS。詳細[部署驗收](INTERACTIVE_DEPLOYMENT.md)、[精確來源](interactive-deployment.json)。
+- 工作分支codex/interactive-release-20261214／Draft PR #8；Base f4da6abe0fdc150dce9106e2999883f6a4d0a513。main未合併。程式運行來源與後續文件提交分開記錄。
+- 權威資料庫：`.local-deploy/interactive-ecdd3eb/state/campus.db`。原dev.db／.env未改，沒有雙向同步；禁止舊庫覆蓋或seed。
+- GitHub最近完整同步2026-12-14 20:39 Asia/Taipei：9類來源皆PASS，涵蓋外部Fork PR。PR #1 Head3100793、#5 Head66335b5仍Open；SHA歷史不可當持續最新資訊。
+- 未完成：原生加退選與回執（三表待批准）、Google同步、即時圖書庫存／個人借閱、iClass考試問卷互評等完整等價實作。實機iPhone GPS／Safari與指定正式壓測未驗收。
+- 部署限制：Mac、網站與通道須持續開啟，網址可能變更；不是24小時持久雲端主機。無新增費用、付費API或學校憑證。APCC未公開，此輪未復驗既有雲端管理登入；無人值守CI、自動合併、持續AI尚未啟用。
 
-新版 http://127.0.0.1:3211 使用原資料隔離副本，伺服器保留；原3101為前輪。完整動態遠端Staging／Production未建立，舊Sites展示不是本輪版本。私人APCC本輪未重發／雲端復驗；無人值守CI、自動合併、持續AI未啟用。
-
-沒有新增付費服務、付費API、學校憑證或修改協作者Fork。新增依賴僅固定fast-xml-parser 5.12.1。組員分工仍待確認，不以提交者推定負責人。
-
-本輪已推送 [Draft PR #7](https://github.com/chensyuanruel/ntunhs-campus-hub/pull/7)，增量目標為PR #6分支；不自動合併。
-
-2026-12-14公開分享更新：既有Sites已發布[小組成果頁](https://ntunhs-campus-hub-demo.lemonycloud1.chatgpt.site/updates/20261214/)，含匿名真實截圖／摘要／程式碼與測試連結。版本2，部署成功並實際免登入瀏覽驗證；這是唯讀成果頁，完整Next.js互動版仍未遠端部署。見TEAM_UPDATE_20261214.md及public-share-20261214.json。
-
-## 2026-12-14 完整互動部署與參考站整合接續
-
-目前分支codex/interactive-release-20261214，測試來源ecdd3eb10401a3450d91ed08af8de2456c568685，Base f4da6abe0fdc150dce9106e2999883f6a4d0a513。最新驗收見interactive-verification-20261214.md及interactive-verification.json。新增同頁加入／移除目前試排、3門實際欄位比較、直接可見篩選、本人採認學分進度、同週／同日／假日感知的換教室路線檢查；未複製參考站的程式、個資、模擬名額或評價。81功能與31 Chrome全通過，正式build／版本／重啟及部署準備通過，隔離部署副本全部37表內容雜湊保留。圖書API建置時限流寫入已修正。
-
-完整互動遠端網址仍BLOCKED：自動批准審查拒絕建立Cloudflare公開通道，要求明確的公開方式、私人資料範圍與存取控制批准；沒有通道啟動，也未用舊腳本繞過。使用者的非同步批准問題已提出，須等明確答覆，不以時間或預選值當同意。具體方案見proposals/interactive-public-preview.md，包括保留原五個帳號ID／資料、將無密碼示範身分改為一次性重設的密碼登入、另建擁有者、私人功能沿用權限，以及Mac須保持開啟。帳號轉換尚未執行。
-
-本機部署包位置記錄在忽略檔.apcc-state/interactive-package.json；不要讀出或公開私人資料庫。原庫及.env未修改，未在原庫seed。批准後只發布對應已測SHA，先備份，再依批准範圍處理帳號、HTTPS／APP_ORIGIN及遠端驗收；不要把舊Sites成果頁當完整互動版。原生選課三表、Google同步、圖書個人服務等原阻礙仍有效。
-
-本輪已推送[Draft PR #8](https://github.com/chensyuanruel/ntunhs-campus-hub/pull/8)，增量目標為PR #7分支；未合併main、未啟動公開通道。上方非同步部署批准問題仍須明確答覆，不能把預選或未回覆視為同意。
+下一步先依[HANDOFF](HANDOFF.md)保護線上庫並同步GitHub，再處理[真正阻礙](BLOCKERS.md)。歷史報告的未部署敘述已由本頁與部署紀錄取代。

@@ -220,13 +220,14 @@
     "browserTests": 31,
     "productionBuild": "PASS",
     "preservedTables": 37,
-    "remoteUrl": "https://eden-netscape-rich-taylor.trycloudflare.com",
+    "remoteUrl": "https://explorer-revisions-drama-forest.trycloudflare.com",
     "tunnelCreated": true,
     "legacyIdentityConversion": "approved and verified; password initialization pending each account owner",
     "evidence": "docs/interactive-verification.json",
     "pullRequest": 8,
     "deploymentEvidence": "docs/interactive-deployment.json",
-    "runtimeSourceSha": "ecdd3eb10401a3450d91ed08af8de2456c568685"
+    "runtimeSourceSha": "ecdd3eb10401a3450d91ed08af8de2456c568685",
+    "tunnelRenewal": "2026-12-14T16:01:33.618823+00:00"
   },
   "currentDeployment": "docs/interactive-deployment.json",
   "githubLastCompleteSync": "2026-12-14T20:39:02+08:00"

@@ -1,6 +1,8 @@
 # 主機交接與跨電腦協作
 
-最後更新：2026-12-14，Asia/Taipei。現有網站仍由原Mac運行；準備交接不代表另一台電腦已部署。程式沿用Next.js 16.5.1／React 19／TypeScript／Tailwind／Prisma 7 SQLite；運行程式來源ecdd3eb10401a3450d91ed08af8de2456c568685，後續提交為文件。
+最後更新：2026-12-15，Asia/Taipei。現有網站仍由原Mac運行；準備交接不代表另一台電腦已部署。程式沿用Next.js 16.5.1／React 19／TypeScript／Tailwind／Prisma 7 SQLite；運行程式來源ecdd3eb10401a3450d91ed08af8de2456c568685，後續提交為文件。
+
+原eden臨時通道已由供應商移除；2026-12-15重建網址為 https://explorer-revisions-drama-forest.trycloudflare.com ，更新APP_ORIGIN後8項遠端安全／登入／版本驗證PASS。搬機仍可能再換網址。
 
 ## 交接來源
 

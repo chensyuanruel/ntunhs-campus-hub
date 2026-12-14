@@ -1,8 +1,8 @@
 # 專案目前狀態
 
-最後查核：2026-12-14，Asia/Taipei。實際運行程式 `ecdd3eb10401a3450d91ed08af8de2456c568685`。
+最後查核：2026-12-15，Asia/Taipei。實際運行程式 `ecdd3eb10401a3450d91ed08af8de2456c568685`。
 
-完整互動測試版已部署：https://eden-netscape-rich-taylor.trycloudflare.com/ 。不是先前的唯讀Sites成果頁。密碼登入、原權限、原五帳號ID／資料保留，另建獨立擁有者；原五人由本人用一次性碼設定密碼。
+完整互動測試版已部署：https://explorer-revisions-drama-forest.trycloudflare.com/ 。不是先前的唯讀Sites成果頁。密碼登入、原權限、原五帳號ID／資料保留，另建獨立擁有者；原五人由本人用一次性碼設定密碼。
 
 - 已完成且已測：六項直接任務首頁、同頁目前試排／移除、最多3課比較、直接篩選、本人採認學分與試排分離、同週同日及假日感知的換教室檢查、SYSTEM／COURSE分權、一次性重設、私人行事曆、真實公開書目、校本部定位路線動畫。詳見[功能驗收](interactive-verification-20261214.md)。
 - 遠端驗收：8項公開安全邊界、28項HTTPS／Chrome操作、11項重啟資料持久化與自建QA清理皆PASS；原五人資料比對PASS。詳細[部署驗收](INTERACTIVE_DEPLOYMENT.md)、[精確來源](interactive-deployment.json)。

@@ -1,14 +1,18 @@
 # 下次工作接續
 
-最後查核：2026-12-14，Asia/Taipei。實際運行程式 `ecdd3eb10401a3450d91ed08af8de2456c568685`。
+最後查核：2026-12-15，Asia/Taipei。實際運行程式 `ecdd3eb10401a3450d91ed08af8de2456c568685`。
 
 ## 跨電腦交接
 
 已依使用者要求準備私人雲端主機交接；先讀[HOST_TRANSFER.md](HOST_TRANSFER.md)。現有網站仍由原Mac運行，另一台電腦尚未完成搬遷。交接備份不是即時同步；最終切換前必須停止舊機寫入並取得最後一致性備份，不能雙主各寫SQLite。
 
+## 臨時通道重建
+
+2026-12-15原eden通道被Cloudflare移除（Unauthorized: Tunnel not found），不是資料庫遺失。已重建為explorer-revisions-drama-forest，更新APP_ORIGIN後以原擁有者密碼驗證登入、Cookie、401／403與版本，共8項PASS。程式與資料路徑、帳號／密碼皆未更動。PRIVATE交接包已上傳Google Drive並驗證僅擁有者可存取，內含備份快照而非即時同步；雲端檔參照存原Mac忽略檔.local-deploy/host-transfer-latest.json。
+
 ## 現在可用
 
-完整互動測試網站：https://eden-netscape-rich-taylor.trycloudflare.com/ 。使用者已明確批准Cloudflare臨時HTTPS、原五帳號一次性密碼啟用、獨立擁有者、Mac持續開啟及不新增費用。原五個ID、角色、偏好與業務資料保留；示範登入關閉。私人帳密／啟用碼僅本機權限600檔案，不讀出至聊天或提交Git。
+完整互動測試網站：https://explorer-revisions-drama-forest.trycloudflare.com/ 。使用者已明確批准Cloudflare臨時HTTPS、原五帳號一次性密碼啟用、獨立擁有者、Mac持續開啟及不新增費用。原五個ID、角色、偏好與業務資料保留；示範登入關閉。私人帳密／啟用碼僅本機權限600檔案，不讀出至聊天或提交Git。
 
 分支 `codex/interactive-release-20261214`；worktree `/Users/arui/.codex/worktrees/institution-20261214/ntunhs-campus-hub`；[Draft PR #8](https://github.com/chensyuanruel/ntunhs-campus-hub/pull/8)，增量Base `f4da6abe0fdc150dce9106e2999883f6a4d0a513`。main未合併。運行版本之後的提交只更新文件，不能把文件Head冒稱為已測程式。
 

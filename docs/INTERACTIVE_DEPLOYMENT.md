@@ -4,11 +4,11 @@
 
 ## 真正可操作網址
 
-https://eden-netscape-rich-taylor.trycloudflare.com/
+https://explorer-revisions-drama-forest.trycloudflare.com/
 
 登入：上述網址的 `/login`；原帳號第一次設定密碼：`/reset-password`。這是完整Next.js應用與持久SQLite的互動測試環境，與原Sites截圖成果頁分開。不是24小時雲端正式主機。
 
-實際運行來源：`ecdd3eb10401a3450d91ed08af8de2456c568685`。公開[版本端點](https://eden-netscape-rich-taylor.trycloudflare.com/api/version)回報同SHA與production。應用程式僅綁定127.0.0.1:3212，Cloudflare轉送此單一服務；未公開APCC、本機檔案或資料庫。
+實際運行來源：`ecdd3eb10401a3450d91ed08af8de2456c568685`。公開[版本端點](https://explorer-revisions-drama-forest.trycloudflare.com/api/version)回報同SHA與production。應用程式僅綁定127.0.0.1:3212，Cloudflare轉送此單一服務；未公開APCC、本機檔案或資料庫。
 
 ## 帳號與資料
 
@@ -40,3 +40,7 @@ https://eden-netscape-rich-taylor.trycloudflare.com/
 部署前備份在同一私密state目錄的before-account-conversion.db。它保留轉換前狀態，不能直接覆蓋目前線上庫，否則會回復無密碼示範身分並失去新擁有者；復原前先停服務、另備份目前庫、核對身份及權限相容性並重新驗收。SQLite一致性備份工具仍沿用scripts/sqlite-backup.py；備份含私人內容與雜湊密碼，不提交Git。
 
 沒有購買網域、主機、訂閱、付費API或更換原Sites展示；本輪增加的是已批准的免費小組互動測試通道。GitHub main未合併，GitHub Actions未參與本次部署。原生校方選課、Google同步、圖書借閱／續借／即時庫存等未完成介接仍保留在BLOCKERS，不因互動網址上線就標完成。
+
+## 2026-12-15通道復原
+
+原eden通道被供應商移除並失去DNS，已停止失效程序、重建免費explorer通道，APP_ORIGIN更新後沿用相同程式／持久庫重啟。新網址8項檢查PASS：health、精確sourceSha、私人401、示範403、跨站403、擁有者密碼登入及安全Cookie、me與logout。原47項完整互動驗收是首輪原origin的證據，不冒稱本次重新執行全部功能。新舊帳號及資料保留，無密碼輪替。此事件證明Quick Tunnel不能當固定網址或高可用正式主機。

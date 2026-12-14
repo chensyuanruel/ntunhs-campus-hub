@@ -179,6 +179,34 @@
       }
     ],
     "pullRequestUrl": "https://github.com/chensyuanruel/ntunhs-campus-hub/pull/7",
-    "lastGithubSync": "2026-12-14T03:18:19.518Z"
+    "lastGithubSync": "2026-12-14T03:18:19.518Z",
+    "publicProgressDeployment": {
+      "checkedAt": "2026-12-14T04:53:15.764Z",
+      "timezone": "Asia/Taipei",
+      "projectId": "appgprj_6b0e76ac09748191b0ef8e1717fcf05e",
+      "audience": "public",
+      "siteUrl": "https://ntunhs-campus-hub-demo.lemonycloud1.chatgpt.site",
+      "progressUrl": "https://ntunhs-campus-hub-demo.lemonycloud1.chatgpt.site/updates/20261214/",
+      "versionId": "appgprj_6b0e76ac09748191b0ef8e1717fcf05e~appgver_cbd6e67d02ac8191a2b0f1ead5083937",
+      "versionNumber": 2,
+      "sourceSha": "395fa7422ab68b8deb8662ddd5527818051ef779",
+      "deploymentId": "appgdep_6b1f75e99aac8191bed69259c6c8ef6f",
+      "status": "succeeded",
+      "publishedAt": "2026-12-14T04:52:07.546757+00:00",
+      "campusSourceSha": "175e937b1b6ee15a80ada45d395aaabf78e4576c",
+      "testedCampusSourceSha": "568bf067d4a9e1c540b52bb8d8138c0408b2ba6f",
+      "type": "read-only public progress page with anonymous actual screenshots; not full Next.js production",
+      "verification": {
+        "localLinks": "PASS",
+        "scriptSyntax": "PASS",
+        "local360NoOverflow": "PASS",
+        "beforeAfterDeviceToggles": "PASS",
+        "remoteBrowserNoLogin": "PASS",
+        "remoteMobileImageNaturalWidth": 360,
+        "privateForms": 0
+      },
+      "fullInteractiveRemoteDeployment": "BLOCKED",
+      "paidServicesAdded": false
+    }
   }
 }

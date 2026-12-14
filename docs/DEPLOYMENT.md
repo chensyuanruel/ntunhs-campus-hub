@@ -17,3 +17,5 @@ APCC以Sites owner帳號登入（目前平台持有人不是由GitHub帳號推�
 ## 2026-12-14 目前校方整合分支
 
 新本機預覽 http://127.0.0.1:3211 使用原資料唯讀備份的隔離副本；舊3101保留。只有loopback，不是可傳給朋友手機的公開Staging。完成build與正式重啟／部署準備測試，不代表Docker映像、持久主機、遠端HTTPS或既有Sites雲端版本已更新。沒有更換正式服務或新增費用。本輪來源／狀態見institution-verification.json。
+
+2026-12-14公開分享更新：既有Sites已發布[小組成果頁](https://ntunhs-campus-hub-demo.lemonycloud1.chatgpt.site/updates/20261214/)，含匿名真實截圖／摘要／程式碼與測試連結。版本2，部署成功並實際免登入瀏覽驗證；這是唯讀成果頁，完整Next.js互動版仍未遠端部署。見TEAM_UPDATE_20261214.md及public-share-20261214.json。

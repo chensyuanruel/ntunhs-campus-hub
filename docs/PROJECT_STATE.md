@@ -17,3 +17,11 @@
 本輪已推送 [Draft PR #7](https://github.com/chensyuanruel/ntunhs-campus-hub/pull/7)，增量目標為PR #6分支；不自動合併。
 
 2026-12-14公開分享更新：既有Sites已發布[小組成果頁](https://ntunhs-campus-hub-demo.lemonycloud1.chatgpt.site/updates/20261214/)，含匿名真實截圖／摘要／程式碼與測試連結。版本2，部署成功並實際免登入瀏覽驗證；這是唯讀成果頁，完整Next.js互動版仍未遠端部署。見TEAM_UPDATE_20261214.md及public-share-20261214.json。
+
+## 2026-12-14 完整互動部署與參考站整合接續
+
+目前分支codex/interactive-release-20261214，測試來源ecdd3eb10401a3450d91ed08af8de2456c568685，Base f4da6abe0fdc150dce9106e2999883f6a4d0a513。最新驗收見interactive-verification-20261214.md及interactive-verification.json。新增同頁加入／移除目前試排、3門實際欄位比較、直接可見篩選、本人採認學分進度、同週／同日／假日感知的換教室路線檢查；未複製參考站的程式、個資、模擬名額或評價。81功能與31 Chrome全通過，正式build／版本／重啟及部署準備通過，隔離部署副本全部37表內容雜湊保留。圖書API建置時限流寫入已修正。
+
+完整互動遠端網址仍BLOCKED：自動批准審查拒絕建立Cloudflare公開通道，要求明確的公開方式、私人資料範圍與存取控制批准；沒有通道啟動，也未用舊腳本繞過。使用者的非同步批准問題已提出，須等明確答覆，不以時間或預選值當同意。具體方案見proposals/interactive-public-preview.md，包括保留原五個帳號ID／資料、將無密碼示範身分改為一次性重設的密碼登入、另建擁有者、私人功能沿用權限，以及Mac須保持開啟。帳號轉換尚未執行。
+
+本機部署包位置記錄在忽略檔.apcc-state/interactive-package.json；不要讀出或公開私人資料庫。原庫及.env未修改，未在原庫seed。批准後只發布對應已測SHA，先備份，再依批准範圍處理帳號、HTTPS／APP_ORIGIN及遠端驗收；不要把舊Sites成果頁當完整互動版。原生選課三表、Google同步、圖書個人服務等原阻礙仍有效。

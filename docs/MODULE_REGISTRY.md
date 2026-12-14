@@ -18,3 +18,5 @@
 | 歷程／場地／回饋／通知 | service-actions、workspace-data | 本站CRUD、私人隔離、預約競爭、分頁及回覆回歸PASS |
 | 考試／問卷／互評／教學評量 | 尚無完整驗收實作 | 待細化規格，不標完成 |
 | APCC | 既有獨立私人Sites | 雲端本輪未復驗；本機同步／C2政策15測試PASS，無持續AI／自動合併 |
+
+2026-12-14增量：smart-catalog／catalog-planning同頁試排與3課比較；progress頁與credit-progress依本人真實採認計算；walking-transfers／walking-check依相鄰課程與路網提醒。81功能／31 Chrome與正式重啟通過；詳見interactive-verification.json。公開通道與原示範身分轉密碼登入尚待批准，未執行。

@@ -208,5 +208,19 @@
       "fullInteractiveRemoteDeployment": "BLOCKED",
       "paidServicesAdded": false
     }
+  },
+  "interactiveRelease": {
+    "branch": "codex/interactive-release-20261214",
+    "testedSourceSha": "ecdd3eb10401a3450d91ed08af8de2456c568685",
+    "baseSha": "f4da6abe0fdc150dce9106e2999883f6a4d0a513",
+    "status": "Awaiting Approval",
+    "functionalTests": 81,
+    "browserTests": 31,
+    "productionBuild": "PASS",
+    "preservedTables": 37,
+    "remoteUrl": null,
+    "tunnelCreated": false,
+    "legacyIdentityConversion": "not executed",
+    "evidence": "docs/interactive-verification.json"
   }
 }

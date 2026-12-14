@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-14T19:51:45+08:00",
+  "timezone": "Asia/Taipei",
+  "branch": "codex/interactive-release-20261214",
+  "baseSha": "f4da6abe0fdc150dce9106e2999883f6a4d0a513",
+  "testedSourceSha": "ecdd3eb10401a3450d91ed08af8de2456c568685",
+  "pullRequest": null,
+  "checks": [
+    {
+      "id": "functional-tests",
+      "status": "PASS",
+      "count": 81
+    },
+    {
+      "id": "chrome-e2e",
+      "status": "PASS",
+      "count": 31
+    },
+    {
+      "id": "production-build-version-restart",
+      "status": "PASS"
+    },
+    {
+      "id": "private-deployment-preparation",
+      "status": "PASS"
+    },
+    {
+      "id": "all-private-copy-tables-preserved",
+      "status": "PASS",
+      "count": 37
+    },
+    {
+      "id": "remote-interactive-deployment",
+      "status": "BLOCKED",
+      "reason": "Automatic approval review rejected unspecified public Cloudflare tunnel and data access scope; explicit proposal awaiting user reply"
+    },
+    {
+      "id": "legacy-demo-identity-conversion",
+      "status": "BLOCKED",
+      "reason": "Proposal only; not executed"
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".apcc-state/interactive-unit-final.log",
+      "sha256": "05f7bd346347121bb2abbb6b252a7384a6602565a4b1d340c4558f143f232e39",
+      "availability": "local ignored evidence"
+    },
+    {
+      "path": ".apcc-state/interactive-e2e-final.log",
+      "sha256": "b19b43431d6cb2ee3ed142415c40123018a5c65fff11c8e901d9eebf1b137ccf",
+      "availability": "local ignored evidence"
+    },
+    {
+      "path": ".apcc-state/interactive-e2e-results.json",
+      "sha256": "4a64b30799550ec07ce7a398259f613e2e7e58c967a7cb37ebebf357a7f820e9",
+      "availability": "local ignored evidence"
+    },
+    {
+      "path": ".apcc-state/interactive-production-final.log",
+      "sha256": "d5c7ad3718622d3f39a70067cb729928afa478497de4025741b20a703b92214e",
+      "availability": "local ignored evidence"
+    },
+    {
+      "path": ".apcc-state/interactive-deploy-final.log",
+      "sha256": "5382f70568937f1c97a287a5c1044fff769945280bc857b2434080555034ada7",
+      "availability": "local ignored evidence"
+    },
+    {
+      "path": ".apcc-state/interactive-preservation-final.json",
+      "sha256": "238163bc4742efbdb2cbda3b92c2f6a8d0732353ca2477704d87ff4db493a3ba",
+      "availability": "local ignored evidence"
+    },
+    {
+      "path": ".apcc-state/interactive-package.json",
+      "sha256": "d650f94a9ea52af4f3c78f7b4fab2da5e3fa996d9946641b7310f3f8df895ac0",
+      "availability": "local ignored evidence"
+    },
+    {
+      "path": ".apcc-state/interactive-github-sync.log",
+      "sha256": "041b77f740249bd7b2a9924b64042ebbc36d225e7df2dd65529c0a53255ef36e",
+      "availability": "local ignored evidence"
+    }
+  ],
+  "screenshot": {
+    "path": "docs/assets/interactive-20261214/inline-mobile.png",
+    "sha256": "919eae19a5835133c4cd2bd5b1e1a051cff38c54ee96d2308482cdd5dde8702e",
+    "scope": "actual Chrome screenshot of disposable isolated test account, not a real student"
+  },
+  "originalDatabaseModified": false,
+  "publicTunnelCreated": false,
+  "aiRuntimeContinuous": false,
+  "paidServiceAdded": false,
+  "reference": "https://penguoyu.github.io/Ntunhs/",
+  "method": "Independent implementation of observed interaction ideas; no third-party source code, identities, grades, simulated capacities, ratings or lottery results imported"
+}

@@ -1,5 +1,7 @@
 # NTUNHS Campus Hub 北護智慧校園整合平台
 
+目前原Mac已停寫交接，舊互動網址停止；Windows最終備份驗證及新HTTPS尚待完成。請先讀[交接狀態](docs/final-cutover.json)，下方部署網址是先前紀錄。
+
 **目前可操作的完整互動測試網址：https://explorer-revisions-drama-forest.trycloudflare.com**。私人功能需登入；Mac與通道須保持運行、網址可能變更。帳號及資料保留、遠端驗收與限制見 [部署紀錄](docs/INTERACTIVE_DEPLOYMENT.md)。未新增費用。
 
 

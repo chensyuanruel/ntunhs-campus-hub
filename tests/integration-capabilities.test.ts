@@ -9,8 +9,11 @@ test("phase-one integrations never claim school submission, holdings or Google s
   assert.equal(capabilities.schoolEnrollment.enabled, false);
   assert.equal(capabilities.schoolEnrollment.createsFormalRequest, false);
   assert.equal(capabilities.googleCalendar.enabled, false);
-  assert.equal(capabilities.library.enabled, false);
+  assert.equal(capabilities.library.enabled, true);
   assert.match(capabilities.library.reason, /未知/);
+  assert.equal(capabilities.library.holdingsAvailable,false);
+  assert.equal(capabilities.classroom.enabled,true);
+  assert.equal(capabilities.classroom.floorNavigation,false);
   assert.equal("holdingsCount" in capabilities.library, false);
   assert.equal("referenceNumber" in capabilities.schoolEnrollment, false);
 });

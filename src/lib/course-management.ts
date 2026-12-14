@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { db } from './db';
 import {readCatalogVersion} from './catalog';
-import { AppError, requireRole, type Actor } from './security';
+import { AppError, requireCourseAdmin, type Actor } from './security';
 import type { Prisma } from '@/generated/prisma/client';
 import { CATALOG_PERIODS, CATALOG_IMPORT_LIMIT } from './course-import';
 
@@ -38,7 +38,7 @@ function equalCourse(old:Prisma.CourseGetPayload<{include:{meetings:true}}>,row:
 export const catalogVersion=readCatalogVersion;
 
 export async function previewCatalog(actor:Actor,input:unknown) {
-  requireRole(actor,['ADMIN']);
+  requireCourseAdmin(actor);
   const data=z.object({termId:z.string().min(1).max(100),requestKey:z.string().uuid(),rows:z.array(z.unknown()).min(1).max(CATALOG_IMPORT_LIMIT)}).strict().parse(input);
   const inputHash=hash({termId:data.termId,rows:data.rows});
   return db.$transaction(async tx=>{
@@ -74,7 +74,7 @@ export async function previewCatalog(actor:Actor,input:unknown) {
 }
 
 export async function confirmCatalog(actor:Actor,input:unknown) {
-  requireRole(actor,['ADMIN']);const data=z.object({jobId:z.string().min(1).max(100),previewToken:z.string().regex(/^[a-f0-9]{64}$/)}).strict().parse(input);
+  requireCourseAdmin(actor);const data=z.object({jobId:z.string().min(1).max(100),previewToken:z.string().regex(/^[a-f0-9]{64}$/)}).strict().parse(input);
   return db.$transaction(async tx=>{
     const job=await tx.syncJob.findFirst({where:{id:data.jobId,userId:actor.id,scope:SCOPE}});if(!job)throw new AppError(404,'NOT_FOUND','找不到你的匯入預覽。');
     const receipt=receiptValue(job.summary);if(receipt.actorId!==actor.id||receipt.previewToken!==data.previewToken)throw fail('預覽版本不符，未發布任何課程。');
@@ -106,7 +106,7 @@ export async function confirmCatalog(actor:Actor,input:unknown) {
 }
 
 export async function catalogAdminData(actor:Actor,termId?:string) {
-  requireRole(actor,['ADMIN']);const [terms,departments,courses,jobs,version]=await Promise.all([
+  requireCourseAdmin(actor);const [terms,departments,courses,jobs,version]=await Promise.all([
     db.term.findMany({select:{id:true,name:true,active:true},orderBy:{startAt:'desc'}}),db.department.findMany({select:{id:true,name:true},orderBy:{name:'asc'}}),
     db.course.findMany({where:{...(termId?{termId}:{}),sourceKind:{in:localKinds}},include:{meetings:true},orderBy:{code:'asc'},take:200}),
     db.syncJob.findMany({where:{userId:actor.id,scope:SCOPE},orderBy:{createdAt:'desc'},take:20}),catalogVersion(),

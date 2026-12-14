@@ -1,36 +1,16 @@
-import Link from "next/link";
-import {Suspense} from "react";
-import {HomeSummary} from "@/components/home-summary";
-
-const modules = [
-  { title: "課程學習", en: "學期規劃", icon: "01", text: "查詢課程、篩選空堂、檢查衝堂，規劃自己的學期。", scope: "課程查詢、選課模擬與週課表已開放；學習工作區、作業、歷程與請假將逐步加入。" },
-  { title: "校園公告", en: "校園消息", icon: "02", text: "掌握校園消息，不錯過每個重要通知。", scope: "預計提供公告分類與關鍵字搜尋。" },
-  { title: "校園行事曆", en: "日程安排", icon: "03", text: "整合活動與重要日程，安排你的校園生活。", scope: "預計提供活動列表與日期篩選。" },
-  { title: "校園地圖", en: "校園空間", icon: "04", text: "探索校園空間，找到下一個目的地。", scope: "預計提供校區、教室及服務據點資訊。" },
-  { title: "圖書資源", en: "閱讀與研究", icon: "05", text: "探索閱讀與研究資源，讓學習持續發生。", scope: "預計整理圖書館服務與資源導覽。" },
-  { title: "場地預約", en: "空間使用", icon: "06", text: "認識可用空間，讓討論與活動更有效率。", scope: "預計提供模擬場地與預約流程，不會送出實際預約。" },
-  { title: "生活服務", en: "日常資訊", icon: "07", text: "交通、餐飲與生活資訊，陪伴校園每一天。", scope: "預計整理校園生活常用資訊。" },
-  { title: "意見回饋", en: "交流與建議", icon: "08", text: "讓想法被看見，一起打造更好的校園體驗。", scope: "預計提供模擬回饋表單，不會傳送至校方。" },
-];
-
-export default function Home() {
-  return (
-    <>
-      <header className="site-header wrap">
-        <a className="brand" href="#"><span className="brand-mark" aria-hidden="true">N<span>↗</span></span><span>NTUNHS <strong>Campus Hub</strong><small>北護智慧校園整合平台</small></span></a>
-        <nav aria-label="主要導覽"><a href="#modules">探索服務</a><a href="#news">校園動態</a><a href="#about">關於平台</a><Link href="/login">本站登入</Link></nav>
-      </header>
-      <main id="main">
-        <section className="hero wrap" aria-labelledby="hero-title">
-          <div className="hero-copy"><p className="eyebrow">把每一堂課，排進你的理想學期</p><h1 id="hero-title">校園大小事，<br /><span>從這裡開始。</span></h1><p className="intro">歡迎來到 NTUNHS Campus Hub。<br />從搜尋一門課，到排好一整個學期。<br />課程資訊、空堂篩選與週課表，在同一個入口完成。</p><Link className="button" href="/courses">開始查詢課程</Link><Link className="home-secondary" href="/planner">開啟我的試排</Link><p className="hero-note">非官方私人測試平台 · 公開課程與本站測試操作分開標示</p></div>
-          <div className="hero-art" aria-label="校園生活概念插畫"><div className="art-orbit" /><div className="art-sun" /><div className="art-label">更從容的北護日常</div><div className="building"><span /><span /><span /><span /><span /><span /><span /><span /><span /></div><div className="art-ground" /><div className="art-card"><span aria-hidden="true">✦</span><div>讓每一天，都更有方向<small>探索 · 規劃 · 學習</small></div></div><span className="art-caption">NTUNHS / CAMPUS HUB</span></div>
-        </section>
-        <Suspense fallback={<p className="wrap hint">正在載入今日摘要…</p>}><HomeSummary/></Suspense>
-        <section className="services wrap" id="modules" aria-labelledby="modules-title"><div className="section-heading"><div><p className="eyebrow">探索校園服務</p><h2 id="modules-title">你的校園服務入口</h2></div><p>八大模組，串起校園每一刻。<br />點擊卡片進入服務。</p></div><p className="module-note">八大服務可從下方進入；校方公開資料與本站模擬內容分別標示。</p><div className="module-grid">{modules.map((module,index) => <Link className="module-card" href={["/learning","/announcements","/calendar","/map","/library","/reservations","/life","/feedback"][index]} key={module.icon}><div className="card-top"><span className="module-number">{module.icon}</span><span className="card-arrow" aria-hidden="true">↗</span></div><span className="module-en">{module.en}</span><h3>{module.title}</h3><p>{module.text}</p><span className="status">進入服務 →</span></Link>)}</div></section>
-        <section className="news wrap" id="news" aria-labelledby="news-title"><div className="section-heading"><div><p className="eyebrow">校園生活提案</p><h2 id="news-title">校園生活提案</h2></div><span className="sample-label">模擬內容</span></div><div className="news-grid"><article><span className="news-tag">學習靈感</span><h3>為新的一週，留一點學習空間</h3><p>從整理課表開始，規劃適合自己的學習節奏。</p></article><article><span className="news-tag">探索校園</span><h3>發現日常路線之外的風景</h3><p>認識校園空間與服務，讓每次出發更有方向。</p></article><article><span className="news-tag">平台筆記</span><h3>一個入口，更多校園可能</h3><p>本平台為專題概念展示，資料僅儲存於本站，不送交校方。</p></article></div></section>
-        <section className="about wrap" id="about"><span className="eyebrow">讓學習與日常連結</span><h2>讓資訊更靠近，讓生活更從容。</h2><p>NTUNHS Campus Hub 北護智慧校園整合平台為非官方專題展示，<br />校方公開課程以附日期的快照呈現；選課與學務操作僅為本站模擬。實際校務資訊請以校方公告為準。</p><a href="#modules">回到服務入口 ↑</a></section>
-      </main>
-      <footer className="wrap"><span>NTUNHS Campus Hub</span><p>非官方專題展示 · 模擬資料 · 無校方系統串接</p></footer>
-    </>
-  );
+import Link from 'next/link';
+import {Suspense} from 'react';
+import {connection} from 'next/server';
+import {currentActor} from '@/lib/http';
+import {AppError} from '@/lib/security';
+import {db} from '@/lib/db';
+import {Workspace,LoadingPanel} from '@/components/workspace';
+const studentTasks=[{href:'/courses',title:'我要選課',detail:'查課程、找空堂，直接加入我的試排。',icon:'課',tone:'teal'},{href:'/learning',title:'查看作業與教材',detail:'課程、教材與作業放在一起。',icon:'學',tone:'blue'},{href:'/leave',title:'我要請假',detail:'填寫假單、確認影響課程、追蹤審核。',icon:'假',tone:'amber'},{href:'/library',title:'查一本書',detail:'在這裡搜尋圖書館的真實書目。',icon:'書',tone:'purple'},{href:'/map',title:'找到我的教室',detail:'定位、選教室，播放步行路線。',icon:'圖',tone:'green'},{href:'/calendar',title:'看我的行事曆',detail:'課表、截止時間與私人行程。',icon:'曆',tone:'rose'}];
+async function Home(){await connection();let actor=null;try{actor=await currentActor();}catch(e){if(!(e instanceof AppError&&e.status===401))throw e;}
+ const tasks=actor?.role==='ADMIN'?[{href:'/admin/catalog',title:'管理課程',detail:'匯入、檢查、發布與維護課程。',icon:'課',tone:'teal'},...(actor.adminScope!=='COURSE'?[{href:'/admin/accounts',title:'管理帳號',detail:'建立身分、分派管理範圍、重設密碼。',icon:'人',tone:'blue'}]:[]),...studentTasks.slice(3)]:actor?.role==='TEACHER'?[{href:'/learning',title:'我的教學課程',detail:'發布教材與作業，查看學生繳交。',icon:'學',tone:'teal'},{href:'/review/leave',title:'審核學生請假',detail:'只查看自己授課範圍的待審假單。',icon:'核',tone:'amber'},...studentTasks.slice(3),{href:'/courses',title:'查詢課程',detail:'查看公開課程與授課時段。',icon:'課',tone:'blue'}]:studentTasks;
+ const [courseCount,unread]=await Promise.all([db.course.count({where:{active:true}}),actor?db.notification.count({where:{userId:actor.id,readAt:null}}):Promise.resolve(0)]);
+ return <Workspace title={actor?`${actor.displayName}，今天想做什麼？`:'你的校園，一個入口。'} description="把選課、學習、圖書與校園生活放在一起。直接點選你要做的事。"><section className="portal-welcome"><div><p className="eyebrow">NTUNHS CAMPUS HUB</p><h2>少找一層，<br/>多一點專注。</h2><p>不必記住系統名稱，從眼前要做的事開始。</p><form action="/courses" className="portal-search"><label className="sr-only" htmlFor="home-course-query">搜尋課程</label><input id="home-course-query" name="q" placeholder="搜尋課名、教師或課號" maxLength={100}/><button className="button">找課程</button></form></div><div className="portal-summary"><span>你的校園工具箱</span><strong>{courseCount.toLocaleString('zh-TW')}</strong><p>門課程可查詢</p><Link href={actor?'/notifications':'/login'}>{actor?`${unread} 則未讀通知 →`:'登入，接續你的學期 →'}</Link></div></section>
+ <section aria-label="直接開始主要功能"><div className="portal-section-heading"><h2>我想要…</h2><Link href={actor?'/dashboard':'/login'}>{actor?'查看我的待辦 →':'登入個人工作區 →'}</Link></div><div className="task-grid">{tasks.map(t=><Link key={t.href} href={t.href} className={`task-card task-${t.tone}`}><span className="task-icon" aria-hidden="true">{t.icon}</span><span className="task-arrow" aria-hidden="true">↗</span><h3>{t.title}</h3><p>{t.detail}</p></Link>)}</div></section>
+ <section className="portal-other" aria-label="其他校園服務"><h2>其他服務，也直接到達</h2><div>{[['/announcements','校園公告'],['/reservations','場地預約'],['/portfolio','學習歷程'],['/life','生活服務'],['/feedback','意見回饋'],['/preferences','個人設定']].map(([href,title])=><Link key={href} href={href}>{title}<span aria-hidden="true">→</span></Link>)}</div></section></Workspace>;
 }
+export default function Page(){return <Suspense fallback={<LoadingPanel/>}><Home/></Suspense>;}

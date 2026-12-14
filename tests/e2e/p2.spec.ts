@@ -1,8 +1,9 @@
+import {useCurrentFixture,restoreCurrentFixture} from '../helpers/current-plan-fixture';
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import ICAL from 'ical.js';
-const headers = { Origin: 'http://127.0.0.1:3101' };
+const headers = { Origin: (process.env.CAMPUS_TEST_ORIGIN??'http://127.0.0.1:3101') };
 const A = 'ntunhs-1151-111200002011A0';
 test('T01 public course search → student plan → real course timetable and ICS', async ({ page }) => {
     await page.goto('/courses?q=111200002011A0');
@@ -13,11 +14,11 @@ test('T01 public course search → student plan → real course timetable and IC
     const created = await page.request.post('/api/plans', { headers, data: { name: `公開規劃-${randomUUID()}`, termId: 'ntunhs-1151', requestKey: randomUUID() } });
     expect(created.status()).toBe(201);
     const plan = (await created.json()).plan;
+    const previousCurrent=useCurrentFixture(plan.id);
     try {
         await page.goto(`/courses/${A}`);
-        await page.getByLabel('加入哪個方案？').selectOption(plan.id);
-        await page.getByRole('button', { name: '加入模擬方案', exact: true }).click();
-        await expect(page.getByRole('status')).toHaveText('本站模擬完成，未送交學校');
+        await page.getByRole('button', { name: '加入我的試排', exact: true }).click();
+        await expect(page.getByRole('status')).toHaveText('已加入你的目前試排。');
         await page.goto(`/timetable?plan=${plan.id}`);
         await expect(page.getByRole('heading', { name: '我的模擬週課表' })).toBeVisible();
         await page.getByRole('button', { name: '清單視圖（適合手機）' }).click();
@@ -30,11 +31,11 @@ test('T01 public course search → student plan → real course timetable and IC
     }
     finally {
         const row = (await (await page.request.get(`/api/plans/${plan.id}`)).json()).plan;
-        await page.request.patch(`/api/plans/${plan.id}`, { headers, data: { operation: 'delete', version: row.version } });
+        await page.request.patch(`/api/plans/${plan.id}`, { headers, data: { operation: 'delete', version: row.version } });restoreCurrentFixture(previousCurrent);
     }
 });
 test('T05 browser private portfolio create, edit, export and delete', async ({ page }) => { await page.request.post('/api/auth/demo', { headers, data: { accountId: 'student-a' } }); await page.goto('/portfolio'); const form = page.locator('section').filter({ has: page.getByRole('heading', { name: '新增私人歷程', exact: true }) }); const title = `瀏覽器歷程-${randomUUID()}`; await form.getByLabel('標題', { exact: true }).fill(title); await form.getByLabel('說明', { exact: true }).fill('只儲存在本站的成果'); await form.getByRole('button', { name: '新增歷程', exact: true }).click(); await expect(page.getByRole('status')).toHaveText('本站模擬完成，未送交學校'); await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible(); await page.reload(); const entry = page.locator('section').filter({ has: page.getByRole('heading', { name: title, exact: true }) }); await entry.getByText('編輯歷程', { exact: true }).click(); await entry.getByLabel('說明', { exact: true }).fill('修改後的成果'); await entry.getByRole('button', { name: '儲存本站資料', exact: true }).click(); await expect(entry.locator('p.preserve-lines').filter({ hasText: '修改後的成果' })).toBeVisible(); const exported = await page.request.get('/api/workspace?view=export'); expect(JSON.stringify(await exported.json())).toContain(title); page.once('dialog', d => d.accept()); await entry.getByRole('button', { name: '刪除歷程' }).click(); await expect(page.getByRole('heading', { name: title, exact: true })).toHaveCount(0); });
-test('T04 HTTP assignment submission + teacher grade; another student is isolated', async ({ playwright }) => { const a = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:3101' }), ta = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:3101' }), b = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:3101' }); try {
+test('T04 HTTP assignment submission + teacher grade; another student is isolated', async ({ playwright }) => { const a = await playwright.request.newContext({ baseURL: (process.env.CAMPUS_TEST_ORIGIN??'http://127.0.0.1:3101') }), ta = await playwright.request.newContext({ baseURL: (process.env.CAMPUS_TEST_ORIGIN??'http://127.0.0.1:3101') }), b = await playwright.request.newContext({ baseURL: (process.env.CAMPUS_TEST_ORIGIN??'http://127.0.0.1:3101') }); try {
     for (const [r, id] of [[a, 'student-a'], [ta, 'teacher-a'], [b, 'student-b']] as const)
         await r.post('/api/auth/demo', { headers, data: { accountId: id } });
     const created = await ta.post('/api/workspace/assignment-create', { headers, data: { courseId: A, title: 'HTTP流程作業', instructions: '測試題目', dueAt: new Date(Date.now() + 86400000).toISOString(), maxScore: 100, allowLate: true, allowResubmitAfterReview: false } });

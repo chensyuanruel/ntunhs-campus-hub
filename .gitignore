@@ -61,3 +61,6 @@ __pycache__/
 
 # Private APCC synchronization state and append-only local audit
 .apcc-state/
+
+# Public verification key only; private signing keys remain ignored.
+!deploy/release-public.pem

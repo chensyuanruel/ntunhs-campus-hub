@@ -26,3 +26,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Owner-approved Windows auto-update
+- Read docs/WINDOWS_AUTO_UPDATE.md. Mac source DB remains frozen.
+- For a reviewed LOW update, push the exact source, then use deploy/publish-release.py to rerun gates and publish a signed exact-SHA pointer; never treat a generic push as deployment approval.
+- Signing private key is owner-local and ignored; never expose it or send it to Windows.
+- Windows installation and actual end-to-end release must be verified before claiming automation is enabled. Sensitive changes remain blocked by C2.

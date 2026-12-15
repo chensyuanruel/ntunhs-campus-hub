@@ -6,7 +6,7 @@ try {
   if(existsSync(a)||existsSync(b))throw Error('Key exists');
   const k=generateKeyPairSync('ed25519');
   writeFileSync(a,k.privateKey.export({type:'pkcs8',format:'pem'}),{mode:0o600});chmodSync(a,0o600);
-  writeFileSync(b,k.publicKey.export({type:'spki',format:'pem'})); 
+  writeFileSync(b,k.publicKey.export({type:'spki',format:'pem'}));
  } else if(mode==='sign'){
   const payload=readFileSync(a);JSON.parse(payload);
   writeFileSync(c,JSON.stringify({payload:payload.toString('base64'),signature:sign(null,payload,readFileSync(b)).toString('base64')})+'\n');

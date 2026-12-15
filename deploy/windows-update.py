@@ -9,7 +9,7 @@ from urllib.request import urlopen, Request
 REPOSITORY = "https://github.com/chensyuanruel/ntunhs-campus-hub.git"
 FEED = "https://raw.githubusercontent.com/chensyuanruel/ntunhs-campus-hub/codex/deployment-channel/deploy/release-channel.json"
 GATES = {"typecheck", "lint", "unit", "e2e", "build", "review"}
-SENSITIVE = re.compile(r"^(prisma/|deploy/|scripts/|\.github/|package(-lock)?\.json$|next\.config\.|src/(middleware|proxy)\.|playwright\.config\.|src/generated/|src/lib/(db|security|http|account|password|page-auth)|src/app/api/auth/)", re.I)
+SENSITIVE = re.compile(r"^(prisma/|deploy/|scripts/|\.github/|package(-lock)?\.json$|next\.config\.|src/(middleware|proxy)\.|playwright\.config\.|src/generated/|src/lib/|src/app/api/|(middleware|proxy)\.)", re.I)
 
 def validate_release(value, current_sha, now=None):
     now = now or time.time()

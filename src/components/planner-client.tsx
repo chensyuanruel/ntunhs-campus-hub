@@ -7,6 +7,7 @@ import type { listPlans } from "@/lib/plans";
 import type { ExportPlan } from "@/lib/calendar-export";
 import { clock, weekNames } from "@/lib/planner-rules";
 import { periodsOf,weeksOf } from "@/lib/course-time";
+import {WalkingCheck} from "./walking-check";
 import { NOTICE } from "@/lib/constants";
 import { CourseReplacement } from "./course-replacement";
 import { FormalEnrollmentReferral,CalendarIntegrationNotice } from "./course-resources";
@@ -1068,7 +1069,7 @@ export function PlannerClient({
                     <a
                       className="subtle-button"
                       style={{ fontSize: "1.02rem" }}
-                      href="https://system8.ntunhs.edu.tw/myNTUNHS_student/Modules/Main/Index_student.aspx"
+                      href="https://system16.ntunhs.edu.tw/myNTUNHS_coc/"
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -1461,6 +1462,7 @@ export function TimetableClient({
         </section>
       )}
 
+      <WalkingCheck courses={plan.items.map(i=>i.course)} week={selectedWeek} term={plan.term}/>
       <section className="workspace-panel">
         <h2 style={{ fontSize: "1.35rem" }}>尚未排定時間</h2>
         {plan.items.some((i) => !i.course.meetings.length) ? (

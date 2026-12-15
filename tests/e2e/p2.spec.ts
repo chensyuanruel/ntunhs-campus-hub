@@ -56,13 +56,16 @@ test('T04 HTTP assignment submission + teacher grade; another student is isolate
 finally {
     await Promise.all([a.dispose(), ta.dispose(), b.dispose()]);
 } });
-test('T10 all eight service links work and mobile forms do not overflow', async ({ page }) => { const errors: string[] = []; const remote: string[] = []; page.on('pageerror', e => errors.push(e.message)); page.on('request', r => { if (!['127.0.0.1', 'localhost'].includes(new URL(r.url()).hostname))
+test('T10 all eight service links work and mobile forms do not overflow', async ({ page }) => { test.setTimeout(60000); const errors: string[] = []; const remote: string[] = []; page.on('pageerror', e => errors.push(e.message)); page.on('request', r => { if (!['127.0.0.1', 'localhost'].includes(new URL(r.url()).hostname))
     remote.push(new URL(r.url()).hostname); }); await page.request.post('/api/auth/demo', { headers, data: { accountId: 'student-a' } }); for (const width of [360, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const route of ['/announcements', '/calendar', '/map', '/library', '/reservations', '/life', '/feedback', '/learning', '/leave', '/portfolio', '/preferences', '/portal', '/notifications', '/sync']) {
+    for (const route of ['/announcements', '/calendar', '/map', '/library', '/reservations', '/life', '/feedback', '/learning', '/leave', '/portfolio', '/progress', '/preferences', '/portal', '/notifications', '/sync']) {
         await page.goto(route);
         await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
-        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${width} ${route}: ${JSON.stringify(await page.evaluate(()=>[...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>({tag:e.tagName,cls:e.className,text:e.textContent?.slice(0,30)}))))}`).toBe(true);
+        const fits=await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+        // Collect expensive layout diagnostics only on a failed viewport check.
+        const detail=fits?'':JSON.stringify(await page.evaluate(()=>[...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>({tag:e.tagName,cls:e.className,text:e.textContent?.slice(0,30)}))));
+        expect(fits,`${width} ${route}: ${detail}`).toBe(true);
     }
     await page.screenshot({ path: `test-results/full-services-${width}.png`, fullPage: true });
 } expect(errors).toEqual([]); expect(remote).toEqual([]); });

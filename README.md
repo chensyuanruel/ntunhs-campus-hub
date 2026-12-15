@@ -1,10 +1,15 @@
 # NTUNHS Campus Hub 北護智慧校園整合平台
 
+目前原Mac已停寫交接，舊互動網址停止；Windows最終備份驗證及新HTTPS尚待完成。請先讀[交接狀態](docs/final-cutover.json)，下方部署網址是先前紀錄。
+
+**目前可操作的完整互動測試網址：https://explorer-revisions-drama-forest.trycloudflare.com**。私人功能需登入；Mac與通道須保持運行、網址可能變更。帳號及資料保留、遠端驗收與限制見 [部署紀錄](docs/INTERACTIVE_DEPLOYMENT.md)。未新增費用。
+
+
 以校方角度重新設計整合服務的專題驗證網站，尚非校方正式服務。校方公開課程附來源快照；試排、作業、歷程、請假、場地及回饋儲存於本站，未寫入現行學校系統。禁止輸入學校帳密、驗證碼、學校 Cookie 或敏感醫療文件。
 
 [免登入公開成果頁：新版畫面、修改摘要與測試結果](https://ntunhs-campus-hub-demo.lemonycloud1.chatgpt.site/updates/20261214/)。完整互動版尚未遠端上線。
 
-最新實作、需求缺口與實測證據請先看 [校方角度整合版驗收](docs/institution-verification-20261214.md)。新版隔離預覽為 http://127.0.0.1:3211 ，保留原資料副本；只在本機可用。安全修補已更新至Next.js 16.5.1；工作分支尚未合併正式版。
+最新參考功能整合及完整互動部署狀態請先看 [互動版驗收](docs/interactive-verification-20261214.md)。公開通道仍待明確批准，不能把下面的成果頁當作完整互動版。新版隔離預覽為 http://127.0.0.1:3211 ，保留原資料副本；只在本機可用。安全修補已更新至Next.js 16.5.1；工作分支尚未合併正式版。
 
 ## 本機啟動
 

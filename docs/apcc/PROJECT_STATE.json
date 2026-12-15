@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-14T11:16:25+08:00",
+  "updatedAt": "2026-12-14T17:58:29.024394+00:00",
   "repository": "chensyuanruel/ntunhs-campus-hub",
   "baseSha": "6ec67951bfa7d8c9d3fa20fdc703af0932fe7c82",
   "pr1": {
@@ -77,7 +77,8 @@
       "recovery": 200,
       "status": "PASS",
       "formalEnvironment": "BLOCKED"
-    }
+    },
+    "historical": true
   },
   "currentWork": {
     "branch": "codex/institution-portal-20261214",
@@ -207,6 +208,29 @@
       },
       "fullInteractiveRemoteDeployment": "BLOCKED",
       "paidServicesAdded": false
-    }
-  }
+    },
+    "historical": true
+  },
+  "interactiveRelease": {
+    "branch": "codex/interactive-release-20261214",
+    "testedSourceSha": "ecdd3eb10401a3450d91ed08af8de2456c568685",
+    "baseSha": "f4da6abe0fdc150dce9106e2999883f6a4d0a513",
+    "status": "Mac frozen; final private backup verified; Windows cutover pending",
+    "functionalTests": 81,
+    "browserTests": 31,
+    "productionBuild": "PASS",
+    "preservedTables": 37,
+    "remoteUrl": null,
+    "tunnelCreated": true,
+    "legacyIdentityConversion": "approved and verified; password initialization pending each account owner",
+    "evidence": "docs/interactive-verification.json",
+    "pullRequest": 8,
+    "deploymentEvidence": "docs/interactive-deployment.json",
+    "runtimeSourceSha": "ecdd3eb10401a3450d91ed08af8de2456c568685",
+    "tunnelRenewal": "2026-12-14T16:01:33.618823+00:00",
+    "oldMacStopped": true,
+    "finalCutoverEvidence": "docs/final-cutover.json"
+  },
+  "currentDeployment": "docs/interactive-deployment.json",
+  "githubLastCompleteSync": "2026-12-14T20:39:02+08:00"
 }

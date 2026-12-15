@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "checkedAt": "2026-12-14T16:01:33.618823+00:00",
+  "checkedAt": "2026-12-14T17:58:29.024394+00:00",
   "timezone": "Asia/Taipei",
-  "status": "VERIFIED",
+  "status": "SOURCE_FROZEN_AWAITING_WINDOWS_CUTOVER",
   "environment": "Staging / temporary interactive team preview",
-  "url": "https://explorer-revisions-drama-forest.trycloudflare.com",
+  "url": null,
   "runtimeSourceSha": "ecdd3eb10401a3450d91ed08af8de2456c568685",
-  "versionEndpoint": "https://explorer-revisions-drama-forest.trycloudflare.com/api/version",
+  "versionEndpoint": null,
   "provider": "Cloudflare Quick Tunnel to owner Mac",
   "persistentStorage": "owner Mac SQLite; original database preserved separately",
   "originalAccountIdsPreserved": 5,
@@ -69,5 +69,8 @@
     "sourceSha": "ecdd3eb10401a3450d91ed08af8de2456c568685",
     "dataPathChanged": false,
     "credentialsChanged": false
-  }
+  },
+  "lastVerifiedUrl": "https://explorer-revisions-drama-forest.trycloudflare.com",
+  "currentStateEvidence": "docs/final-cutover.json",
+  "oldMacMayRestart": false
 }

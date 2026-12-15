@@ -8,5 +8,6 @@
   "currentSha": "REPLACE_WITH_VERIFIED_FULL_SHA",
   "publicKey": "C:/CampusHub/agent/release-public.pem",
   "pollSeconds": 60,
-  "runtimeEnv": {}
+  "runtimeEnv": {},
+  "scriptShell": "C:/Program Files/Git/bin/bash.exe"
 }

@@ -16,7 +16,7 @@ Mac在獨立開發分支完成變更 → 對確切SHA進行C2審查 → publish-
 
 1. git fetch，取本PR的確切Head，在獨立checkout審查。保留現有資料庫與所有帳號，禁止seed／db:setup／reset。先備份目前Windows庫；不要重新匯入舊Mac快照。
 2. 用本checkout在隔離資料執行既有測試、build；部署初始基準也須為這個確切Git SHA。建置使用測試庫與私密資料隔離。先確認新版本對現有Schema相容，不能自動migration。
-3. 根據真正運行環境填deploy/windows-update.example.json的副本，放私人目錄：持久庫絕對路徑、node.exe、npm-cli.js、cloudflared.exe、已建置checkout與完整SHA、stateDirectory。database、runtime state、固定agent都要在程式checkout之外；database也要在stateDirectory之外。runtimeEnv只放必要伺服器環境，不放GitHub高權限Token。
+3. 根據真正運行環境填deploy/windows-update.example.json的副本，放私人目錄：持久庫絕對路徑、node.exe、npm-cli.js、cloudflared.exe、scriptShell（Git附帶的bash.exe）、已建置checkout與完整SHA、stateDirectory。database、runtime state、固定agent都要在程式checkout之外；database也要在stateDirectory之外。runtimeEnv只放必要伺服器環境，不放GitHub高權限Token。
 4. 比對release-public.pem與此受審查版本，固定公鑰。先停既有Windows監督程序及原排程（只停確切本專案程序，保留資料），避免兩個監督程序爭3212。不可重啟Mac。
 5. 執行：
    powershell -File deploy/install-windows-update.ps1 -ConfigPath <私人設定JSON> -AgentDirectory <獨立私人agent目錄> -Python <python.exe完整路徑>
@@ -45,3 +45,5 @@ python3 deploy/publish-release.py --candidate <候選checkout> --previous-sha <�
 已執行：15項Python/SQLite/Node測試（簽章竄改、錯SHA／Base、缺門檻、過期、高風險、敏感Diff、鎖、備份不覆寫、建置失敗保留舊服務、切換失敗保留新資料並退回舊碼、成功版本指標）；Python編譯、Node語法與新增MJS lint。未執行：Windows Task Scheduler、ACL、Job Object新增代理整合、真正HTTPS發布及程序重啟的端到端驗收。既有校園功能未改，未重新宣稱全站驗收通過。
 
 成本：Python、Node、Git、公用GitHub資料通道、既有Cloudflare通道；未購買服務、未配置付費API或GitHub計費runner。Windows須持續運作；Codex關閉後這個確定性代理可工作，並不會有AI持續寫程式。
+
+Windows相容性：現有npm測試腳本使用POSIX環境變數語法，代理透過npm_config_script_shell指定Git Bash；請先驗證該bash.exe及其PATH中的node／python3可用，再執行完整門檻，不能略過失敗的Windows測試。

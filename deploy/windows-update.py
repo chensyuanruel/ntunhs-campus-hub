@@ -90,6 +90,7 @@ class Agent:
         self.database = Path(config["database"]).resolve(strict=True)
         self.node = Path(config["node"]).resolve(strict=True)
         self.npm = Path(config["npmCli"]).resolve(strict=True)
+        self.script_shell = Path(config["scriptShell"]).resolve(strict=True)
         self.current = {"sha":config["currentSha"], "repo":str(Path(config["currentRepo"]).resolve(strict=True))}
         if (self.root/"active.json").exists():
             self.current = json.loads((self.root/"active.json").read_text())
@@ -154,6 +155,7 @@ class Agent:
         # Never build against the live database or inherit production secrets.
         testdb = target/"prisma/p1-test.db"
         env = isolated_env(testdb, self.origin, release["sha"])
+        env["npm_config_script_shell"]=str(self.script_shell)
         run([self.node,self.npm,"ci"],target,log,env)
         for step in ("typecheck","lint","test","test:e2e"):
             self.event("Testing",sha=release["sha"],step=step)

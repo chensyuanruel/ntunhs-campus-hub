@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceSha": "bdeda5eaf9ec8bd4276cccb6a08f64c3fa5b1ceb",
+  "sourceSha": "0080d315f1a08963fac37e2336b14cce4717aab3",
   "baseSha": "c1579f031e66c34c82c6a9fac3e7874c8b5ae32e",
   "date": "2026-12-15",
   "tests": {
@@ -20,5 +20,8 @@
   "sourceMacDatabaseFrozen": true,
   "newFees": false,
   "databaseRestoreOnRollback": false,
-  "privateKeyInGit": false
+  "privateKeyInGit": false,
+  "channelBranch": "codex/deployment-channel",
+  "channelStatus": "idle",
+  "macFrozenDatabaseUnchanged": true
 }

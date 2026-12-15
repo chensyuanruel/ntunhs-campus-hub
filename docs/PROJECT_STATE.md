@@ -1,5 +1,9 @@
 # 專案目前狀態
 
+Windows免費自動更新：程式／15項測試已完成，但主機一次性安裝及真實發布仍BLOCKED。先讀[WINDOWS_AUTO_UPDATE](WINDOWS_AUTO_UPDATE.md)，不要把完成檔案當成已啟用排程。Mac資料庫仍凍結，未重啟；使用者已批准本次免費自動更新設置。
+
+**目前最高優先狀態：原Mac已依擁有者要求停寫、網站與通道停止，最後一致性備份已驗證並上傳私人雲端。禁止重啟Mac網站；Windows須以FINAL備份及新登入資訊驗證後成為唯一主機。六個既有ID／角色／資料均保留，密碼規則未放寬。下方仍在運行的敘述是歷史。證據：[final-cutover.json](final-cutover.json)。**
+
 最後查核：2026-12-15，Asia/Taipei。實際運行程式 `ecdd3eb10401a3450d91ed08af8de2456c568685`。
 
 完整互動測試版已部署：https://explorer-revisions-drama-forest.trycloudflare.com/ 。不是先前的唯讀Sites成果頁。密碼登入、原權限、原五帳號ID／資料保留，另建獨立擁有者；原五人由本人用一次性碼設定密碼。

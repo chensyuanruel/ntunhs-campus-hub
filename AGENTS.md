@@ -32,3 +32,4 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - For a reviewed LOW update, push the exact source, then use deploy/publish-release.py to rerun gates and publish a signed exact-SHA pointer; never treat a generic push as deployment approval.
 - Signing private key is owner-local and ignored; never expose it or send it to Windows.
 - Windows installation and actual end-to-end release must be verified before claiming automation is enabled. Sensitive changes remain blocked by C2.
+- For owner-requested Windows website restarts read docs/WINDOWS_RESTART.md. Never start the frozen Mac site. Preserve the existing Quick Tunnel. Verify the request ID, HTTPS health and exact running SHA before reporting success.

@@ -11,7 +11,7 @@ try {
   const payload=readFileSync(a);JSON.parse(payload);
   writeFileSync(c,JSON.stringify({payload:payload.toString('base64'),signature:sign(null,payload,readFileSync(b)).toString('base64')})+'\n');
  } else if(mode==='verify'){
-  const e=JSON.parse(readFileSync(a));const payload=Buffer.from(e.payload,'base64');
+  const e=JSON.parse(readFileSync(a==='-'?0:a));const payload=Buffer.from(e.payload,'base64');
   if(!verify(null,payload,readFileSync(b),Buffer.from(e.signature,'base64')))throw Error('Signature rejected');
   process.stdout.write(payload);
  } else throw Error('keygen private public | sign payload private output | verify envelope public');

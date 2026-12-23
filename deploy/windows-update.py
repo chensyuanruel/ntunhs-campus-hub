@@ -107,12 +107,14 @@ class Agent:
                 raise ValueError("Database must be outside updater state and source releases")
         self.origin = None
         self.app = None
+        self.restart_id = ""
     def event(self, status, **details):
         with (self.root/"audit.ndjson").open("a", encoding="utf-8") as out:
             out.write(json.dumps({"at":datetime.now(timezone.utc).isoformat(),"status":status,**details})+"\n")
     def start(self, release):
         repo = Path(release["repo"])
         env = isolated_env(self.database, self.origin, release["sha"], True, self.c.get("runtimeEnv"))
+        env["CAMPUS_RESTART_ID"] = self.restart_id
         app = self.spawn([self.node, repo/"node_modules/next/dist/bin/next", "start",
                           "--hostname","127.0.0.1","--port","3212"],
                           cwd=repo, log=self.root/("app-"+release["sha"]+".log"), env=env)
@@ -157,6 +159,7 @@ class Agent:
         env = isolated_env(testdb, self.origin, release["sha"])
         env["npm_config_script_shell"]=str(self.script_shell)
         run([self.node,self.npm,"ci"],target,log,env)
+        run([self.node,target/"node_modules/next/dist/bin/next","typegen"],target,log,env)
         for step in ("typecheck","lint","test","test:e2e"):
             self.event("Testing",sha=release["sha"],step=step)
             run([self.node,self.npm,"run",step],target,log,env)
@@ -188,6 +191,7 @@ class Agent:
             self.event("RolledBack",sha=candidate["sha"],previousSha=old["sha"],databaseRestored=False)
             raise
     def serve(self):
+        import campus_restart
         with exclusive_lock(self.root/"agent.lock"), self.host.managed_children() as spawn:
             self.spawn = spawn
             with socket.socket() as sock:
@@ -203,6 +207,7 @@ class Agent:
             tunnel=spawn([Path(self.c["cloudflared"]).resolve(strict=True),"tunnel","--no-autoupdate","--protocol","http2","--url","http://127.0.0.1:3212"],cwd=self.root,log=tunnel_log)
             self.origin=self.host.wait_for_origin(tunnel,tunnel_log)
             self.app=self.start(self.current)
+            self.event("Online", sha=self.current["sha"])
             atomic_json(self.root/"origin.json",{"origin":self.origin,"sha":self.current["sha"]})
             next_poll=0
             failures=0
@@ -214,6 +219,17 @@ class Agent:
                 if time.monotonic()>=next_poll:
                     failures=0 if self.host.health_ok(self.origin,self.current["sha"]) else failures+1
                     if failures>=3: raise RuntimeError("Tunnel/site unhealthy; restart with fresh origin")
+                    try:
+                        if campus_restart.poll(self):
+                            failures=0
+                            next_poll=time.monotonic()+60
+                            continue
+                    except Exception as error:
+                        self.event("RestartCheckFailed",errorType=type(error).__name__)
+                        if not self.app or self.app.poll() is not None: raise
+                    if self.c.get("restartOnly", False):
+                        next_poll=time.monotonic()+60
+                        continue
                     release=None
                     try:
                         release=self.read_release()

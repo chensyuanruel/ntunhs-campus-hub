@@ -1,5 +1,7 @@
 # 尚未完成與阻礙
 
+2026-12-23（台北）[Windows 遠端重啟](WINDOWS_RESTART.md) 仍待主機端一次性啟用。此處無 Windows 遠端執行權與已核實的現行網址。需核對排程、同一份最新資料、HTTPS、版本及重啟回執。舊 Mac 保持停寫，不回灌舊資料。
+
 Windows免費自動更新：程式／15項測試已完成，但主機一次性安裝及真實發布仍BLOCKED。先讀[WINDOWS_AUTO_UPDATE](WINDOWS_AUTO_UPDATE.md)，不要把完成檔案當成已啟用排程。Mac資料庫仍凍結，未重啟；使用者已批准本次免費自動更新設置。
 
 **目前最高優先狀態：原Mac已依擁有者要求停寫、網站與通道停止，最後一致性備份已驗證並上傳私人雲端。禁止重啟Mac網站；Windows須以FINAL備份及新登入資訊驗證後成為唯一主機。六個既有ID／角色／資料均保留，密碼規則未放寬。下方仍在運行的敘述是歷史。證據：[final-cutover.json](final-cutover.json)。**

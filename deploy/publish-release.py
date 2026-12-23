@@ -20,6 +20,7 @@ def main():
  with tempfile.TemporaryDirectory(prefix="campus-gates-") as t:
   db=repo/"prisma/p1-test.db";env=pcy.isolated_env(db,"https://release.invalid",sha)
   pcy.run([a.node,a.npm_cli,"ci"],repo,log,env)
+  pcy.run([a.node,repo/"node_modules/next/dist/bin/next","typegen"],repo,log,env)
   for gate,script in (("typecheck","typecheck"),("lint","lint"),("unit","test"),("e2e","test:e2e"),("build","build")):
    use=pcy.isolated_env(db,"https://release.invalid",sha,True) if gate=="build" else env
    pcy.run([a.node,a.npm_cli,"run",script],repo,log,use)

@@ -9,13 +9,13 @@ if(Get-ScheduledTask -TaskName "NTUNHS-Campus-AutoUpdate" -ErrorAction SilentlyC
 if(Get-NetTCPConnection -LocalPort 3212 -State Listen -ErrorAction SilentlyContinue){throw "Stop old supervisor first; keep database"}
 if($agent.Contains('"') -or $Python.Contains('"')){throw "Invalid path"}
 New-Item -ItemType Directory -Path $agent -Force | Out-Null
-foreach($f in @("windows-update.py","windows-host.py","release-envelope.mjs","release-public.pem")){
+foreach($f in @("windows-update.py","windows-host.py","release-envelope.mjs","release-public.pem","campus_restart.py")){
  if(Test-Path -LiteralPath (Join-Path $agent $f)){throw "Pinned agent exists"}
  Copy-Item -LiteralPath (Join-Path $PSScriptRoot $f) -Destination (Join-Path $agent $f)
 }
 $c.publicKey=Join-Path $agent "release-public.pem"
 $c | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $agent "config.json") -Encoding UTF8
-foreach($dir in @($agent,$c.stateDirectory,(Split-Path $c.database))){
+foreach($dir in @($agent,$c.stateDirectory)){
  New-Item -ItemType Directory -Path $dir -Force | Out-Null
  & icacls.exe $dir /inheritance:r /grant:r ("*"+$who.User.Value+":(OI)(CI)F") "*S-1-5-18:(OI)(CI)F" | Out-Null
  if($LASTEXITCODE -ne 0){throw "Private ACL failed"}

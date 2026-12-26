@@ -1,5 +1,6 @@
 "use client";
 
+import {BuildingGuide} from "./course-map-library-modal";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { formatReferralCourseList, integrationCapabilities, officialIntegrationLinks, type ReferralCourse } from "@/lib/integration-capabilities";
@@ -35,11 +36,11 @@ export function CourseResources({ course, textbook }: CourseResourceProps) {
   const queryId = useId();
   const rooms = [...new Set((course.rooms || []).map(room => room.trim()).filter(Boolean))];
   return <section className={`workspace-panel ${styles.panel}`} aria-labelledby={`${queryId}-title`}>
-    <div className={styles.heading}><div><p className={styles.eyebrow}>課程周邊資源</p><h2 id={`${queryId}-title`}>找到教室，也找到學習資源</h2></div><span className={styles.tag}>第一階段・官方入口</span></div>
+    <div className={styles.heading}><div><p className={styles.eyebrow}>課程周邊資源</p><h2 id={`${queryId}-title`}>找到教室，也找到學習資源</h2></div><span className={styles.tag}>教室與圖書館</span></div>
     <div className={styles.resourceGrid}>
       <article className={styles.resourceCard}><span className={styles.icon} aria-hidden="true">教</span><h3>教室位置</h3><p>點選代碼查看已提供的資訊；未核實的位置會清楚標示。</p>
         <div className={styles.roomList}>{rooms.length ? rooms.map(room => <Link key={room} className="subtle-button" href={`/map?room=${encodeURIComponent(room)}`}>{room}・規劃路線</Link>) : <p className={styles.warning}>來源未提供教室代碼，請先向授課單位確認。</p>}</div>
-        <a className={styles.external} href={officialIntegrationLinks.services} target="_blank" rel="noopener noreferrer">校方服務索引</a>
+        <a className={styles.external} href={officialIntegrationLinks.services} target="_blank" rel="noopener noreferrer">校方服務索引</a><BuildingGuide rooms={rooms}/>
       </article>
       <article className={styles.resourceCard}><span className={styles.icon} aria-hidden="true">書</span><h3>教材與館藏</h3><p>{textbook?.title ? `指定用書：${textbook.title}` : "公開課程快照沒有可確認的指定用書。可輸入書名或 ISBN 至官方入口查詢，版本仍須自行核對。"}</p>
         <label className={styles.label} htmlFor={queryId}>書名或 ISBN</label><input id={queryId} className={styles.input} value={query} maxLength={200} onChange={event => setQuery(event.target.value)} placeholder="例如：書名或 ISBN" />

@@ -58,6 +58,11 @@
     "esbuild@0.25.12": true
   },
   "overrides": {
-    "effect": "3.22.6"
+    "effect": "3.22.6",
+    "prisma": {
+      "mysql2": "3.25.0"
+    },
+    "semver@6": "6.3.2",
+    "semver@7": "7.8.6"
   }
 }

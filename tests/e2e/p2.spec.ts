@@ -18,7 +18,7 @@ test('T01 public course search → student plan → real course timetable and IC
     try {
         await page.goto(`/courses/${A}`);
         await page.getByRole('button', { name: '加入我的試排', exact: true }).click();
-        await expect(page.getByRole('status')).toHaveText('已加入你的目前試排。');
+        await expect(page.getByRole('main').getByRole('status')).toHaveText('已加入你的目前試排。');
         await page.goto(`/timetable?plan=${plan.id}`);
         await expect(page.getByRole('heading', { name: '我的模擬週課表' })).toBeVisible();
         await page.getByRole('button', { name: '清單視圖（適合手機）' }).click();

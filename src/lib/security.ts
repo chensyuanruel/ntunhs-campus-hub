@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { compare } from "bcryptjs";
+import { compare, hash } from "bcryptjs";
 import { z } from "zod";
 import { db } from "./db";
 import type { Prisma, Role } from "@/generated/prisma/client";
@@ -58,10 +58,12 @@ export async function demoLogin(accountId: string) {
   if (!user) throw new AppError(422,"INVALID_ACCOUNT","請選擇有效的示範帳號。");
   return user;
 }
+let placeholder: Promise<string> | undefined;
 export async function passwordLogin(username: string, password: string) {
   const user = await db.user.findUnique({ where: { username } });
   // A real hash is used even for unknown users to reduce username timing differences.
-  const dummy = "$2b$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW";
+  placeholder ??= hash(randomBytes(32).toString('hex'),12);
+  const dummy = await placeholder;
   const valid = Buffer.byteLength(password)<=72 && await compare(password, user?.passwordHash ?? dummy);
   if (!user || !user.active || user.passwordResetRequired || user.isDemo || !user.passwordHash || !valid) throw new AppError(401,"INVALID_CREDENTIALS","本站帳號或密碼不正確。");
   return user;

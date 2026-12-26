@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {evaluate} from '../scripts/apcc-policy.mjs';
+const good={headSha:'H',reviewedHeadSha:'H',baseSha:'B',testedBaseSha:'B',draft:false,mergeable:true,risk:'LOW',requiredChecks:[{headSha:'H',status:'completed',conclusion:'success'}],previewVerified:true,stableVersion:true,protectionVerified:true,changesRequested:false,filesComplete:true};
+test('只有完整證據符合候選',()=>assert.equal(evaluate(good).eligible,true));
+for(const [name,bad] of Object.entries({newHead:{headSha:'NEW'},newBase:{baseSha:'NEW'},staleCheck:{requiredChecks:[{headSha:'OLD',status:'completed',conclusion:'success'}]},emptyChecks:{requiredChecks:[]},unknownConflict:{mergeable:null},highRisk:{risk:'HIGH'},changesRequested:{changesRequested:true},noStable:{stableVersion:false},noProtection:{protectionVerified:false},partialDiff:{filesComplete:false}}))test('阻擋 '+name,()=>assert.equal(evaluate({...good,...bad}).eligible,false));

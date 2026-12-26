@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "sourceSha": "0080d315f1a08963fac37e2336b14cce4717aab3",
+  "baseSha": "c1579f031e66c34c82c6a9fac3e7874c8b5ae32e",
+  "date": "2026-12-15",
+  "tests": {
+    "pythonSQLiteNode": {
+      "status": "PASS",
+      "count": 15
+    },
+    "pythonCompile": "PASS",
+    "nodeSyntax": "PASS",
+    "newMjsLint": "PASS",
+    "windowsScheduler": "BLOCKED: no remote access",
+    "windowsAclAndJobIntegration": "NOT RUN",
+    "realHttpsAutoRelease": "BLOCKED: one-time Windows bootstrap pending"
+  },
+  "codeAndSignedChannelReady": true,
+  "windowsAutomationEnabled": false,
+  "sourceMacDatabaseFrozen": true,
+  "newFees": false,
+  "databaseRestoreOnRollback": false,
+  "privateKeyInGit": false,
+  "channelBranch": "codex/deployment-channel",
+  "channelStatus": "idle",
+  "macFrozenDatabaseUnchanged": true
+}

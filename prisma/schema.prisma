@@ -18,6 +18,9 @@ model User {
   active Boolean @default(true)
   isDemo Boolean @default(false)
   passwordHash String?
+  adminScope String @default("SYSTEM")
+  passwordResetRequired Boolean @default(false)
+  passwordResets PasswordReset[]
   privateNote String @default("")
   version Int @default(1)
   createdAt DateTime @default(now())
@@ -42,6 +45,19 @@ model User {
   feedbacks Feedback[]
   syncJobs SyncJob[]
   deletedAt DateTime?
+}
+model PasswordReset {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  tokenHash String @unique
+  requestedBy String
+  requestKey String
+  expiresAt DateTime
+  usedAt DateTime?
+  createdAt DateTime @default(now())
+  @@unique([requestedBy,requestKey])
+  @@index([userId])
 }
 model Session {
   id String @id @default(cuid())
@@ -177,6 +193,7 @@ enum PlanStatus {
   confirmed
 }
 model Plan {
+  current Boolean @default(false)
   id String @id @default(cuid())
   userId String
   user User @relation(fields: [userId], references: [id], onDelete: Restrict)

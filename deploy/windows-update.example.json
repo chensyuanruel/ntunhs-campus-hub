@@ -1,0 +1,13 @@
+{
+  "stateDirectory": "C:/CampusHub/runtime",
+  "database": "C:/CampusHub/private/campus.db",
+  "node": "C:/Program Files/nodejs/node.exe",
+  "npmCli": "C:/Program Files/nodejs/node_modules/npm/bin/npm-cli.js",
+  "cloudflared": "C:/CampusHub/bin/cloudflared.exe",
+  "currentRepo": "C:/CampusHub/current-verified-release",
+  "currentSha": "REPLACE_WITH_VERIFIED_FULL_SHA",
+  "publicKey": "C:/CampusHub/agent/release-public.pem",
+  "pollSeconds": 60,
+  "runtimeEnv": {},
+  "scriptShell": "C:/Program Files/Git/bin/bash.exe"
+}

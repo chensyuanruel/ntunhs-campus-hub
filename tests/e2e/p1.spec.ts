@@ -1,5 +1,5 @@
 import { test,expect } from "@playwright/test";
-const origin="http://127.0.0.1:3101";
+const origin=(process.env.CAMPUS_TEST_ORIGIN??"http://127.0.0.1:3101");
 const headers={Origin:origin};
 test("API denies unauthenticated reads and writes; rejects cross-origin login",async({request})=>{
  for(const url of ["/api/auth/me","/api/profile/student-a","/api/admin/users","/api/teaching/ntunhs-1151-111200002011A0"])expect((await request.get(url)).status()).toBe(401);
@@ -28,7 +28,7 @@ test("forged IDs, profile role injection, stale writes and teacher scope rejecte
 });
 test("browser login, save and reload, logout and protected-page redirect",async({page})=>{
  const errors:string[]=[];page.on("pageerror",error=>errors.push(error.message));page.on("console",message=>{if(message.type()==="error"&&message.text().includes("unstable value"))errors.push(message.text());});
- await page.goto("/login");await expect(page.getByText("非官方私人測試平台｜公開課程快照與模擬資料分別標示｜校務操作僅本站模擬",{exact:true})).toBeVisible();
+ await page.goto("/login");await expect(page.getByText("北護校務整合提案｜專題驗證環境，非校方正式服務",{exact:true})).toBeVisible();
  await page.getByRole("button",{name:/學生 A 查看自己的/}).click();await expect(page).toHaveURL(/dashboard/);await expect(page.getByRole("heading",{name:"本站作業待辦"})).toBeVisible();
  await page.goto("/profile");await expect(page.getByRole("heading",{name:"個人中心",exact:true})).toBeVisible();await page.getByLabel("本站顯示名稱").click();await expect(page.getByLabel("本站顯示名稱")).toBeFocused();await page.keyboard.press("Tab");await expect(page.getByLabel("私人測試備註")).toBeFocused();await page.getByLabel("私人測試備註").fill("P1 瀏覽器持久化測試");await page.getByRole("button",{name:"儲存本站資料"}).click();await expect(page.getByRole("status")).toHaveText("本站模擬完成，未送交學校");await page.reload();await expect(page.getByLabel("私人測試備註")).toHaveValue("P1 瀏覽器持久化測試");
  await page.getByRole("button",{name:"登出本站"}).click();await expect(page).toHaveURL(/login/);await page.goto("/dashboard");await expect(page).toHaveURL(/login/);
@@ -37,7 +37,7 @@ test("browser login, save and reload, logout and protected-page redirect",async(
 test("mobile 360 / tablet 768 / desktop 1440 have usable navigation and no page overflow",async({page})=>{
  for(const width of [360,768,1440]){
  await page.setViewportSize({width,height:900});await page.goto("/login");await page.getByRole("button",{name:/教師 A 僅查看/}).click();await expect(page).toHaveURL(/dashboard/);
- await page.getByText("工作區導覽",{exact:true}).click();await page.getByRole("link",{name:"教師工作區",exact:true}).click();await expect(page.getByRole("heading",{name:"逐課請假審核",exact:true})).toBeVisible();
+ await page.getByRole("link",{name:"教師工作區",exact:true}).click();await expect(page.getByRole("heading",{name:"逐課請假審核",exact:true})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
  await page.screenshot({path:`test-results/p1-teacher-${width}.png`,fullPage:true});await page.getByRole("button",{name:"登出本站"}).click();await expect(page).toHaveURL(/login/);
  }

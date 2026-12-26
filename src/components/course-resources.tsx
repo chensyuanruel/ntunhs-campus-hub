@@ -65,7 +65,36 @@ export function FormalEnrollmentReferral({ courses, termName }: { courses: reado
   </section>;
 }
 
-export function CalendarIntegrationNotice({ icsHref }: { icsHref?: string }) {
-  const localDownload = icsHref?.startsWith("/") && !icsHref.startsWith("//") ? icsHref : null;
-  return <aside className={styles.calendar} aria-label="行事曆整合狀態"><strong>Google Calendar 尚未連結</strong><p>{capability.googleCalendar.reason}</p>{localDownload && <a className={styles.external} href={localDownload}>下載目前課表 ICS</a>}<p className={styles.meta}>下載 ICS 不需要提供 Google 密碼；授權同步尚未啟用，本站不會宣稱已同步。</p></aside>;
+export function CalendarIntegrationNotice({icsHref}:{icsHref?:string}) {
+  const [status,setStatus]=useState<'ready'|'busy'|'guide'|'failed'>('ready');
+  async function download() {
+    if (!icsHref || status==='busy') return;
+    setStatus('busy');
+    try {
+      const res=await fetch(icsHref,{cache:'no-store'});
+      if(!res.ok || !res.headers.get('content-type')?.startsWith('text/calendar')) throw Error();
+      const blob=await res.blob();
+      if(!(await blob.text()).includes('BEGIN:VEVENT')) throw Error();
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      a.href=url;
+      a.download='北護試排課表.ics';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+      setStatus('guide');
+    } catch {setStatus('failed');}
+  }
+  return <aside className={styles.calendar} aria-label="行事曆整合狀態">
+    {icsHref?.startsWith('/api/plans/')&&<button className="subtle-button" disabled={status==='busy'} onClick={download}>
+      {status==='busy'?'準備課表中…':'匯入 Google 日曆'}
+    </button>}
+    <span> 下載整學期 ICS，課表異動後需重新匯入。</span>
+    {status==='guide'&&<div role="status">
+      <p>請在電腦上開啟 Google 日曆，選取剛下載的「北護試排課表.ics」，選擇目標日曆後按「匯入」。建議另建試排日曆，避免重複匯入。</p>
+      <a className={styles.external} href="https://calendar.google.com/calendar/r/settings/export" target="_blank" rel="noopener noreferrer">前往 Google 日曆匯入 ↗</a>
+    </div>}
+    {status==='failed'&&<p role="alert">無法取得行程。請確認登入狀態與已排定的上課時間，再試一次。</p>}
+  </aside>;
 }

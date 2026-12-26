@@ -22,6 +22,19 @@ test('帳號管理：課程管理員隔離、舊登入撤銷、一次性重設�
  try{
   await page.goto('/admin/accounts');await page.getByLabel('顯示名稱',{exact:true}).fill('測試課程管理員');await page.getByLabel('登入帳號',{exact:true}).fill(courseName);await page.getByLabel('帳號類型',{exact:true}).selectOption('COURSE');await page.getByLabel('初始密碼',{exact:true}).fill(password);await page.getByRole('button',{name:'建立帳號',exact:true}).click();await expect(page.getByRole('main').getByRole('status')).toContainText('帳號已建立');
   expect((await course.request.post('/api/auth/login',{headers,data:{username:courseName,password}})).status()).toBe(200);expect((await course.request.get('/api/catalog-admin')).status()).toBe(200);expect((await course.request.get('/api/admin/users')).status()).toBe(403);const denied=await course.newPage();await denied.goto('/admin/accounts');await expect(denied.getByRole('heading',{name:'沒有帳號管理權限'})).toBeVisible();
+  await denied.goto('/dashboard');
+  await expect(denied.getByText('待處理的使用者回饋')).toHaveCount(0);
+  await denied.getByRole('link',{name:'新增或停用學生'}).click();
+  await denied.getByLabel('學生帳號').fill(prefix+'-new');
+  await denied.getByLabel('學生顯示名稱').fill('模擬學生');
+  await denied.getByRole('button',{name:'建立學生帳號'}).click();
+  await expect(denied.getByLabel('一次性啟用碼')).toHaveValue(/^[a-f0-9]{64}$/);
+  await denied.getByRole('button',{name:'停用學生'}).click();
+  await denied.getByLabel('學生帳號').fill(prefix+'-new');
+  await denied.getByLabel('學生顯示名稱').fill('模擬學生');
+  denied.once('dialog',d=>d.accept());
+  await denied.getByRole('button',{name:'確認停用'}).click();
+  await expect(denied.getByRole('status')).toContainText('已停用');
   await page.getByLabel('搜尋帳號',{exact:true}).fill(courseName);await page.getByLabel(`${courseName} 的帳號權限`,{exact:true}).selectOption('SYSTEM');await page.getByRole('button',{name:'儲存權限',exact:true}).click();await expect(page.getByRole('main').getByRole('status')).toContainText('權限已儲存');expect((await course.request.get('/api/auth/me')).status()).toBe(401);expect((await course.request.post('/api/auth/login',{headers,data:{username:courseName,password}})).status()).toBe(200);expect((await course.request.get('/api/admin/users')).status()).toBe(200);await page.getByLabel(`${courseName} 的帳號權限`,{exact:true}).selectOption('COURSE');await page.getByRole('button',{name:'儲存權限',exact:true}).click();await expect(page.getByRole('main').getByRole('status')).toContainText('權限已儲存');expect((await course.request.get('/api/auth/me')).status()).toBe(401);
   const created=await page.request.post('/api/workspace/account-create',{headers,data:{username:studentName,displayName:'一次性重設驗收',role:'STUDENT',password}});expect(created.status()).toBe(200);expect((await student.request.post('/api/auth/login',{headers,data:{username:studentName,password}})).status()).toBe(200);
   await page.reload();await page.getByLabel('搜尋帳號',{exact:true}).fill(studentName);await page.getByRole('button',{name:'重設密碼',exact:true}).click();await page.getByRole('button',{name:'確認產生一次性重設碼',exact:true}).click();const code=page.getByLabel('只顯示這一次的重設碼',{exact:true});await expect(code).toBeVisible();const token=await code.inputValue();expect(token).toMatch(/^[a-f0-9]{64}$/);expect((await student.request.get('/api/auth/me')).status()).toBe(401);

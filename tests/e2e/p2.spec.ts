@@ -23,9 +23,18 @@ test('T01 public course search → student plan → real course timetable and IC
         await expect(page.getByRole('heading', { name: '我的模擬週課表' })).toBeVisible();
         await page.getByRole('button', { name: '清單視圖（適合手機）' }).click();
         await expect(page.getByRole('main').getByRole('link', { name: '進階國文', exact: true })).toBeVisible();
+        const download=page.waitForEvent('download');
+        await page.getByRole('button',{name:'匯入 Google 日曆'}).click();
+        expect((await download).suggestedFilename()).toMatch(/\.ics$/);
+        await expect(page.getByRole('link',{name:/前往 Google 日曆匯入/})).toHaveAttribute('href','https://calendar.google.com/calendar/r/settings/export');
         const ics = await page.request.get(`/api/plans/${plan.id}/export?format=ics`);
         expect(ics.status()).toBe(200);
         expect(new ICAL.Component(ICAL.parse(await ics.text())).getAllSubcomponents('vevent').length).toBeGreaterThan(0);
+        await page.goto('/planner?term=ntunhs-1151');
+        await page.getByRole('button',{name:'一鍵模擬加選'}).click();
+        await expect(page.getByText('模擬結果 · 未送交校方')).toBeVisible();
+        await expect(page.getByRole('button',{name:'複製預排課程清單'})).toBeVisible();
+        await page.goto('/timetable?plan='+plan.id);
         await page.reload();
         await expect(page.getByRole('main').getByRole('heading', { name: plan.name, exact: true })).toBeVisible();
     }

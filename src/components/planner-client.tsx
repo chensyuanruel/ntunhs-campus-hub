@@ -1265,7 +1265,7 @@ export function TimetableClient({
 
   return (
     <div style={{ fontSize: "1.08rem" }}>
-      <div className="timetable-controls"><label>檢視週次<select aria-label="檢視週次" value={selectedWeek} onChange={event=>setSelectedWeek(Number(event.target.value))}><option value={0}>全部週次</option>{Array.from({length:18},(_,i)=><option value={i+1} key={i}>第 {i+1} 週</option>)}</select></label><label><input type="checkbox" checked={showLate} onChange={event=>setShowLate(event.target.checked)}/>展開第 13–14 節</label></div><CalendarIntegrationNotice icsHref={`/api/plans/${plan.id}/export?format=ics`}/>
+      <div className="timetable-controls"><label>檢視週次<select aria-label="檢視週次" value={selectedWeek} onChange={event=>setSelectedWeek(Number(event.target.value))}><option value={0}>全部週次</option>{Array.from({length:18},(_,i)=><option value={i+1} key={i}>第 {i+1} 週</option>)}</select></label><label><input type="checkbox" checked={showLate} onChange={event=>setShowLate(event.target.checked)}/>展開第 13–14 節</label></div><CalendarIntegrationNotice key={plan.id} icsHref={`/api/plans/${plan.id}/export?format=ics`}/>
 
       <div className="workspace-panel">
         <h2 style={{ fontSize: "1.45rem" }}>{plan.name}</h2>

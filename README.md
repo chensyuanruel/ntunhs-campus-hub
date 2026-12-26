@@ -1,19 +1,48 @@
 # NTUNHS Campus Hub 北護智慧校園整合平台
 
-目前原Mac已停寫交接，舊互動網址停止；Windows最終備份驗證及新HTTPS尚待完成。請先讀[交接狀態](docs/final-cutover.json)，下方部署網址是先前紀錄。
+[開啟 Google 互動展示版](https://ntunhs-campus-hub.ai.studio/) · [需求驗收與限制](docs/FINAL_REVIEW.md) · [原始碼檢測](docs/evidence/semgrep.json) · [套件弱點掃描](docs/evidence/npm-audit.json)
 
-**目前可操作的完整互動測試網址：https://explorer-revisions-drama-forest.trycloudflare.com**。私人功能需登入；Mac與通道須保持運行、網址可能變更。帳號及資料保留、遠端驗收與限制見 [部署紀錄](docs/INTERACTIVE_DEPLOYMENT.md)。未新增費用。
+本專題從校方角度設計選課與校園服務。公開版可直接操作 1,274 門課程查詢、收藏、空堂、衝堂替換、試排、日曆匯出和課程維護演練。資料留在各自的瀏覽器，換裝置或清除網站資料就無法延續。請勿輸入學校帳密或私人資料。完整站的帳號、教學、請假與資料庫留在獨立環境。所有加選均為模擬。
 
+## 系統架構圖
 
-以校方角度重新設計整合服務的專題驗證網站，尚非校方正式服務。校方公開課程附來源快照；試排、作業、歷程、請假、場地及回饋儲存於本站，未寫入現行學校系統。禁止輸入學校帳密、驗證碼、學校 Cookie 或敏感醫療文件。
+```mermaid
+flowchart TD
+  Public["Google AI Studio 免費展示"] --> Browser["瀏覽器內搜尋、試排與管理演練"]
+  Snapshot["校方公開課程快照"] --> Browser
+  Browser --> Local["本機瀏覽器儲存"]
+  Browser --> ICS["ICS 日曆檔"]
+  User["學生 / 教師 / 管理員"] --> Next["完整站 Next.js App Router"]
+  Next --> API["Route Handlers 與服務端頁面"]
+  API --> Auth["Session、角色、所有權與同源檢查"]
+  Auth --> Service["課程目錄、試排、教學、帳號與稽核"]
+  Service --> Prisma["Prisma 7"]
+  Prisma --> DB[("單一主機持久化 SQLite")]
+  Snapshot --> Service
+  Service --> Library["圖書館公開書目"]
+  Service --> ICS
+  ICS -.使用者手動匯入.-> Google["Google 日曆"]
+```
 
-[免登入公開成果頁：新版畫面、修改摘要與測試結果](https://ntunhs-campus-hub-demo.lemonycloud1.chatgpt.site/updates/20261214/)。完整互動版尚未遠端上線。
+## 重建與部署公開展示
 
-最新參考功能整合及完整互動部署狀態請先看 [互動版驗收](docs/interactive-verification-20261214.md)。公開通道仍待明確批准，不能把下面的成果頁當作完整互動版。新版隔離預覽為 http://127.0.0.1:3211 ，保留原資料副本；只在本機可用。安全修補已更新至Next.js 16.5.1；工作分支尚未合併正式版。
+使用 Node.js 24 與鎖定檔，在乾淨的專案目錄執行。展示內容只從公開快照及共用課程規則建置。無需啟動私人資料庫。
+
+```sh
+npm ci
+node showcase/interactive/build.mjs .apcc-state/public
+cp showcase/interactive/server.mjs .apcc-state/public/
+cd .apcc-state/public
+printf '%s\n' '{"name":"ntunhs-public-demo","private":true,"version":"1.0.0","type":"module","scripts":{"dev":"node server.mjs","start":"node server.mjs","build":"node --check server.mjs"}}' > package.json
+zip ../campus-demo.zip index.html server.mjs package.json
+HOST=127.0.0.1 PORT=3000 node server.mjs
+```
+
+用瀏覽器開啟 http://127.0.0.1:3000 或直接開啟 index.html。由專案擁有者將該 ZIP 匯入 AI Studio 的獨立展示專案，保留展示說明，儲存並確認課程總數，再選免費網址發布。禁止上傳整個工作目錄、私鑰、環境檔、學生資料或任何資料庫。更新後須匿名開啟，核對 HTML 的 SHA-256 與試排、日曆下載。
 
 ## 本機啟動
 
-保留目前專案及 .env，不要重新建立 Next.js 專案。
+完整站需 Node.js 24 和 Python 3。以下限全新隔離環境。從 `.env.example` 複製至尚不存在的 `.env`，確認資料庫指向全新的測試檔。現有私人資料庫禁止執行 db:setup 或 seed。
 
 ```sh
 npm ci
@@ -50,13 +79,14 @@ npm run public:refresh -- --term=1151
 
 ```sh
 npm run lint
+node_modules/.bin/next typegen
 npm run typecheck
 npm test
 PLAYWRIGHT_CHANNEL=chrome npm run test:e2e
 npm run test:production
 ```
 
-測試只使用 `prisma/p1-test.db`，不得指向個人資料庫。正式模式測試會拒絕示範登入、檢查獨立密碼登入及 Secure Cookie。最新實際結果見 `docs/institution-verification-20261214.md`，不能只以 build 成功當成整站驗收。
+測試只使用 `prisma/p1-test.db`，不得指向個人資料庫。正式模式測試會拒絕示範登入、檢查獨立密碼登入及 Secure Cookie。最新實際結果見 `docs/FINAL_REVIEW.md`，不能只以 build 成功當成整站驗收。
 
 ## 備份與還原
 
@@ -70,7 +100,7 @@ python3 scripts/sqlite-backup.py --database prisma/restore-check.db --verify
 
 ## 私人對外部署狀態
 
-目前是 **localhost 可用**、可正式建置；**沒有遠端網址，也沒有部署或申請付費資源**。尚未指定託管商。
+本次只發布獨立的 Google 互動展示。Windows 私人站維持原狀，未在該主機更新程式、匯入資料或執行遷移，原 Mac 站維持停寫。
 
 目前資料層採 SQLite，適用本機或有持久磁碟的單一 Node 主機；不可直接搬到無持久磁碟的函式主機。本次沒有交付 PostgreSQL adapter／遷移，不可宣稱已具備 PostgreSQL 正式部署。
 
@@ -84,7 +114,7 @@ Session使用隨機32bytes憑證，資料庫僅存雜湊；正式Cookie為Secure
 
 私人部署使用 `deploy/Dockerfile`、`deploy/compose.yaml` 與 Caddy，資料放在持久 volume。全新的私人環境使用 `npm run private:init`，不建立示範帳號或練習資料；第一位獨立管理員由 `npm run private:admin` 接收標準輸入建立。完整逐步文件在 [朋友連線部署方案](docs/private-deployment.md)。
 
-`npm run test:deploy` 驗證新庫、私人初始化、管理員、備份輪替及 Compose 設定；需要 Docker Compose 用戶端，不必啟動引擎。**Docker 映像實際建置、遠端 HTTPS 及主機驗收尚未執行。** 目前沒有購買網域、主機或建立遠端網址。
+`npm run test:deploy` 驗證新庫、私人初始化、管理員、備份輪替及 Compose 設定；需要 Docker Compose 用戶端，不必啟動引擎。**Docker 映像實際建置、遠端 HTTPS 及主機驗收尚未執行。** 此段為早期私人主機測試紀錄。
 
 ## AI Project Control Center 與 C2
 

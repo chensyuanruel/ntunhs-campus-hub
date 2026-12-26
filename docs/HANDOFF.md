@@ -1,5 +1,9 @@
 # 下次工作接續
 
+**2026-12-26 台北**　以[期末整合驗收](FINAL_REVIEW.md)為準。Google 展示版使用獨立瀏覽器資料。Windows 保留最新資料，Mac 不開站。課程管理員僅新增與停用學生，不可重設或調整角色。先查最新分支與外部 PR，勿將歷史通道當成現況。
+
+## 先前紀錄
+
 2026-12-23（台北）先讀 [Windows 遠端重啟](WINDOWS_RESTART.md) 與[測試紀錄](windows-restart-verification.json)。保留 Quick Tunnel，Mac 已備妥發送工具。GitHub 閒置狀態已讀回。Windows 實機尚待安裝及跨機驗收，未送正式重啟。以 Windows 最新資料為準，不得匯入舊快照。下方原始移機記錄僅供追溯。
 
 Windows免費自動更新：程式／15項測試已完成，但主機一次性安裝及真實發布仍BLOCKED。先讀[WINDOWS_AUTO_UPDATE](WINDOWS_AUTO_UPDATE.md)，不要把完成檔案當成已啟用排程。Mac資料庫仍凍結，未重啟；使用者已批准本次免費自動更新設置。

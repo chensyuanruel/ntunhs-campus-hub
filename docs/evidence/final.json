@@ -1,0 +1,64 @@
+{
+  "sourceSha": "30e4bc91b26fff58f74013974e79baa4e1f9914c",
+  "baseSha": "6ec67951bfa7d8c9d3fa20fdc703af0932fe7c82",
+  "checkedAt": "2026-12-26T22:45:26+08:00",
+  "prHeads": {
+    "1": "3100793a80c01d2a1c49b8d8552c9e96d55b4cdc",
+    "5": "66335b501bae5b256fe984802df3fb7563855e8e",
+    "12": "f2fd45df4863811c3deff0a402750ec04d52072a"
+  },
+  "testedWorkingTree": "Code at sourceSha. Follow-up docs and evidence only.",
+  "tests": {
+    "typecheck": "PASS",
+    "lint": "PASS",
+    "node": 83,
+    "publicParser": 2,
+    "playwrightChrome": {
+      "startTime": "2026-12-26T14:42:32.892Z",
+      "duration": 147881.35799999998,
+      "expected": 31,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "productionSmoke": "PASS",
+    "productionBuild": "PASS",
+    "privateDeploymentPreparation": "PASS",
+    "windowsUpdateAndRestartUnit": 23,
+    "backupAndSigningUnit": 2,
+    "windowsLive": "NOT RUN",
+    "schoolRegistration": "NO AUTHORIZATION",
+    "calendarOAuth": "NOT CONFIGURED",
+    "NF-P1": "NOT RUN"
+  },
+  "hostedPreview": {
+    "url": "https://ntunhs-campus-hub.ai.studio/",
+    "sha256": "ba64ccffc26619cd6d4751cbddc53c4bda507ee1658bdd1812e10c52a89b3a55",
+    "sameAsRebuild": true,
+    "verified": "Chrome 360, 1366 and WebKit 375. Course search, plan persistence, simulation, ICS with 18 events, free slots, CSV import/edit/archive. No real accounts."
+  },
+  "security": {
+    "semgrep": {
+      "version": "1.190.0",
+      "rules": 294,
+      "scanned": 196,
+      "defaultIgnoreSkipped": 31,
+      "findings": 0,
+      "errors": 0,
+      "sha256": "c0528d079ee1261f89bead2e10009d0f8f7a1a3890703c3be4cd5fcbe5f213e1"
+    },
+    "npmAudit": {
+      "knownVulnerabilities": 0,
+      "sha256": "f3e774c41b252a5cab09f9c826ef04f4458a6a994946321831fbd72f50d0c40c"
+    }
+  },
+  "localLogHashes": {
+    "lint.log": "0d07771414f69ba019aaa263b388079f102beee01355a3e58ebbf235935b6ee1",
+    "typecheck.log": "4354f4b06dec3e370bf0f0dd1e88f972791b1675f4793b145f0f923fa89cf975",
+    "test.log": "1baa23fae06d62f733586871deb52df3e607d4623e32539b87b80b10b16aa4d8",
+    "test:e2e.log": "4aa0a8b9d713dd7fb898ee349a92c1fb996180f9157a21af3f6e1be82785a630",
+    "test:production.log": "af36e7761ca34d2b21e3d569f03f88ce15d1ca852a9c392aa2d537bb3a1e7219",
+    "test-deploy.log": "5382f70568937f1c97a287a5c1044fff769945280bc857b2434080555034ada7",
+    "rescan.log": "cbcec6c28b8feff829b7f1fb75e551c3278c7a10100349bceaa4d3d20a795ed8"
+  }
+}

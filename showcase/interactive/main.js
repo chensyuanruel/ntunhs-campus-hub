@@ -1,0 +1,178 @@
+import {calendarIcs} from '../../src/lib/calendar-export';
+import {parseWeeks,meetingOverlaps,meetingOccurrences} from '../../src/lib/course-time';
+import {parseCourseImport,CATALOG_PERIODS} from '../../src/lib/course-import';
+import snapshot from '../dist/courses.json';
+
+const $=id=>document.getElementById(id);
+const days='日一二三四五六日';
+const clock=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+const normal=s=>s.normalize('NFKC').replace(/\s/g,'').toLowerCase();
+const escapeText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const semester={name:'115-1',startAt:'2026-09-07T00:00:00+08:00',endAt:'2027-01-09T23:59:59+08:00',weekStartAt:'2026-09-06T00:00:00+08:00',excludedDatesJson:JSON.stringify(['2026-09-25','2026-09-28','2026-10-09','2026-10-10','2026-10-26','2026-12-25','2026-12-31','2027-01-01'])};
+const storageKey='ntunhs.public.workshop.v1';
+function storageWarning(){$('storage').textContent='瀏覽器未允許儲存，重新整理後可能遺失試排。';}
+let state={plan:[],stars:[],locals:[]};
+try {
+ const data=JSON.parse(localStorage.getItem(storageKey));
+ if(data&&['plan','stars','locals'].every(k=>Array.isArray(data[k]))) state=data;
+} catch{storageWarning();}
+let limit=12,desired=new Set(),preview=[],timer;
+function flash(s){$('flash').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('flash').textContent='',3200);}
+function prepare(c) {
+ const weeks=parseWeeks(c.weeksText)||[];
+ const meetings=c.schedules.filter(m=>weeks.length&&m.periods.length).map((m,i)=>({
+  ...m,id:'meeting'+i,campus:'北護',room:m.room||'待確認',weeksJson:JSON.stringify(weeks),periodsJson:JSON.stringify(m.periods),
+  startMinute:m.periods[0].startMinute,endMinute:m.periods.at(-1).endMinute,
+ }));
+ return {...c,id:c.code,meetings,weeks,sourceTeachers:c.teachers,search:normal([c.name,c.code,c.subjectCode,c.teachers,c.department,c.className].join(' '))};
+}
+const original=snapshot.courses.map(prepare);
+let courses,byId;
+function rebuild(){
+ courses=[...state.locals.map(prepare),...original];
+ byId=new Map(courses.map(c=>[c.id,c]));
+ const old=$('dept').value;
+ $('dept').replaceChildren(new Option('所有系所',''));
+ for(const name of new Set(courses.map(c=>c.department)))$('dept').add(new Option(name,name));
+ $('dept').value=old;
+}
+const chosen=()=>state.plan.map(k=>byId.get(k)).filter(Boolean);
+const overlaps=(a,b)=>a.meetings.some(x=>b.meetings.some(y=>meetingOverlaps(x,y)));
+const conflicts=c=>chosen().filter(b=>c.id!==b.id&&overlaps(c,b));
+const isOn=id=>$(id).getAttribute('aria-pressed')==='true';
+function times(c){return c.meetings.map(m=>'週'+days[m.weekday]+' '+m.periods.map(p=>p.period).join('、')+' 節 · '+m.room).join(' ／ ')||'時間或週次未定';}
+function card(c,admin=false) {
+ const added=state.plan.includes(c.id),fav=state.stars.includes(c.id);
+ return '<article data-id="'+escapeText(c.id)+'"><div class="row"><span class="code">'+escapeText(c.code)+'</span><span class="pill">'+escapeText(c.credits)+' 學分</span></div><h3>'+escapeText(c.name)+'</h3><span class="meta">'+escapeText(c.teachers||'授課教師待確認')+'</span><strong>'+escapeText(times(c))+'</strong><details><summary>課程資訊</summary>'+escapeText([c.department,c.className,c.courseType,c.weeksText,c.notes].filter(Boolean).join(' · '))+'</details><div class="row">'+
+ (admin?'<button data-act="edit">編輯</button><button class="danger" data-act="archive">下架</button>':
+ '<button data-act="star" aria-pressed="'+fav+'">'+(fav?'★ 已收藏':'☆ 收藏')+'</button><button class="'+(added?'secondary':'main')+'" data-act="toggle">'+(added?'移除試排':'加入試排')+'</button>')+'</div></article>';
+}
+function search(reset=true) {
+ if(reset)limit=12;
+ const q=normal($('q').value),dept=$('dept').value;
+ const found=courses.filter(c=>(!q||c.search.includes(q))&&(!dept||dept===c.department)&&
+ (!isOn('saved')||state.stars.includes(c.id))&&
+ (!desired.size||c.meetings.length&&c.meetings.every(m=>m.periods.every(p=>desired.has(m.weekday+'-'+p.period))))&&
+ (!isOn('available')||c.meetings.length&&!state.plan.includes(c.id)&&!conflicts(c).length));
+ $('total').textContent='找到 '+found.length.toLocaleString('zh-TW')+' 門課程';
+ $('cards').innerHTML=found.slice(0,limit).map(c=>card(c)).join('')||'<p>沒有符合的課程，請減少條件或清除篩選。</p>';
+ $('more').hidden=limit>=found.length;
+}
+function renderPlan(){
+ const week=Number($('week').value),list=chosen();
+ const total=list.reduce((n,c)=>n+c.credits,0);
+ $('credits').textContent=list.length+' 門課 · '+total+' 學分';
+ $('summary').textContent='試排 '+list.length+' 門 · '+total+' 學分 →';
+ $('count').textContent=list.length;
+ $('ics').disabled=$('simulate').disabled=!list.length;
+ $('copy').value=list.map(c=>c.code+' '+c.name).join('\n');
+ const rows=list.flatMap(c=>c.meetings.length?c.meetings.filter(m=>!week||meetingOccurrences(m,semester).some(o=>o.week===week)).map(m=>({c,m})):week?[]:[{c}]);
+ rows.sort((a,b)=>(a.m?.weekday??9)-(b.m?.weekday??9)||(a.m?.startMinute??0)-(b.m?.startMinute??0));
+ $('planList').innerHTML=rows.map(({c,m})=>'<div class="paper row" data-id="'+escapeText(c.id)+'"><div><b>'+escapeText(c.name)+'</b><br>'+escapeText(m?'週'+days[m.weekday]+' '+m.periods.map(p=>clock(p.startMinute)+'–'+clock(p.endMinute)).join('、')+' · '+m.room:'時間未定')+'</div><button data-act="toggle">移除試排</button></div>').join('')||'<p>尚無課程，請回到找課程或切換週次。</p>';
+}
+function refresh(save=true){
+ if(save)try{localStorage.setItem(storageKey,JSON.stringify(state));}catch{storageWarning();}
+ $('outcome').replaceChildren();
+ $('locals').innerHTML=courses.slice(0,state.locals.length).map(c=>card(c,true)).join('')||'<p>尚未匯入示範課程。</p>';
+ search(false);renderPlan();
+}
+function applyCourse(c,remove=[]){
+ state.plan=state.plan.filter(k=>!remove.includes(k));
+ if(!remove.includes(c.id))state.plan.push(c.id);
+ refresh();flash(remove.includes(c.id)?'已移除試排':'已加入「'+c.name+'」');
+}
+function switchView(view){
+ for(const id of ['browse','plan','admin'])$(id).hidden=id!==view;
+ for(const btn of document.querySelectorAll('nav button'))btn.setAttribute('aria-pressed',String(btn.dataset.view===view));
+ window.scrollTo(0,0);
+}
+const header='code,name,departmentId,credits,weekday,periods,weeks,room';
+$('csv').value=header+'\nDEMO-01,健康資料分析,資訊管理系,2,3,3-4,1-18,F601';
+document.addEventListener('click',e=>{
+ const btn=e.target.closest('button');
+ if(!btn)return;
+ if(btn.dataset.view)return switchView(btn.dataset.view);
+ const parent=btn.closest('[data-id]');
+ if(!parent)return;
+ const id=parent.dataset.id,c=byId.get(id);
+ if(btn.dataset.act==='toggle'){
+   if(state.plan.includes(id))return applyCourse(c,[id]);
+   const hit=conflicts(c);
+   if(!hit.length)return applyCourse(c);
+   $('conflicts').textContent='加入「'+c.name+'」將移除 '+hit.map(x=>'「'+x.name+'」').join('、')+'。';
+   $('replace').onclick=()=>{$('confirm').close();applyCourse(c,hit.map(x=>x.id));};
+   $('confirm').showModal();
+ }else if(btn.dataset.act==='star'){
+   state.stars=state.stars.includes(id)?state.stars.filter(k=>k!==id):[...state.stars,id];refresh();
+ }else if(btn.dataset.act==='edit'){
+   $('csv').value=header+'\n'+c.csv;invalidate();$('csv').focus();
+ }else if(btn.dataset.act==='archive'&&confirm('下架此示範課程並從本機試排移除？')){
+   state.locals=state.locals.filter(x=>x.code!==id);state.plan=state.plan.filter(k=>k!==id);state.stars=state.stars.filter(k=>k!==id);
+   rebuild();invalidate();refresh();
+ }
+});
+$('keep').onclick=()=>$('confirm').close();
+$('q').oninput=$('dept').onchange=()=>search();
+$('more').onclick=()=>{limit+=12;search(false);};
+for(const id of ['available','saved'])$(id).onclick=()=>{$(id).setAttribute('aria-pressed',String(!isOn(id)));search();};
+$('week').onchange=renderPlan;
+$('reset').onclick=()=>{
+ $('q').value=$('dept').value='';desired.clear();$('when').textContent='依空堂找課';
+ for(const id of ['available','saved'])$(id).setAttribute('aria-pressed','false');search();
+};
+$('when').onclick=()=>{
+ $('slots').replaceChildren();
+ for(const name of '一二三四五六日'){const b=document.createElement('b');b.textContent=name;$('slots').append(b);}
+ for(let p=1;p<=14;p++)for(let d=1;d<=7;d++){
+  const key=d+'-'+p,b=document.createElement('button');
+  b.dataset.slot=key;b.textContent=p;b.setAttribute('aria-label','星期'+days[d]+'第'+p+'節');b.setAttribute('aria-pressed',String(desired.has(key)));
+  b.onclick=()=>b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')==='false'));$('slots').append(b);
+ }
+ $('picker').showModal();
+};
+$('cancel').onclick=()=>$('picker').close();
+$('apply').onclick=()=>{
+ desired=new Set(Array.from(document.querySelectorAll('#slots [aria-pressed=true]'),b=>b.dataset.slot));
+ $('when').textContent=desired.size?'空堂 '+desired.size+' 格':'依空堂找課';$('picker').close();search();
+};
+$('simulate').onclick=()=>{
+ const result=chosen().map(c=>c.name+' · '+(!c.meetings.length?'時段待確認':conflicts(c).length?'衝堂':'試排通過'));
+ $('outcome').innerHTML='<div class="notice"><strong>模擬結果 · 未送交校方</strong><p>只檢查上課時間，名額與資格須另行核對。</p>'+result.map(s=>'<div>'+escapeText(s)+'</div>').join('')+'</div>';
+};
+$('ics').onclick=()=>{
+ const content=calendarIcs({id:'public',name:'北護試排',status:'draft',term:semester,items:chosen().map(course=>({course}))});
+ if(!content.includes('BEGIN:VEVENT'))return flash('請先加入有上課時間的課程。');
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([content],{type:'text/calendar;charset=utf-8'}));link.download='北護試排.ics';document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+ $('outcome').innerHTML='<div class="notice">請用電腦開啟 <a href="https://calendar.google.com/calendar/r/settings/export" target="_blank" rel="noopener noreferrer">Google 日曆匯入頁面 ↗</a>，選擇北護試排.ics 與目標日曆。匯入後不會自動同步，時段未定的課程會略過。</div>';
+};
+function invalidate(){preview=[];$('review').textContent='';$('publish').disabled=true;}
+$('csv').oninput=invalidate;
+$('preview').onclick=()=>{
+ invalidate();
+ try{
+ const seen=new Set(original.map(c=>c.code));
+ const rows=parseCourseImport($('csv').value,'csv');
+ if(!rows.length||rows.length>50)throw Error('請提供 1 至 50 筆課程。');
+ const parsed=rows.map((r,i)=>{
+  const m=r.meetings?.[0];
+  if(!m||!r.name||!r.departmentId||!/^DEMO-[A-Za-z0-9-]{1,24}$/.test(r.code)||seen.has(r.code)||!(r.credits>=0&&r.credits<=25)||!Number.isInteger(m.weekday)||m.weekday<1||m.weekday>7)
+   throw Error('第 '+(i+1)+' 筆無效。請用不重複的 DEMO- 課號，確認課名、系所、學分和星期。');
+  seen.add(r.code);
+  const csv=[r.code,r.name,r.departmentId,r.credits,m.weekday,m.periods.join(';'),m.weeks.join(';'),m.room].map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',');
+  return {csv,code:r.code,name:r.name,department:r.departmentId,credits:r.credits,teachers:'示範課程',weeksText:'第'+m.weeks.join(',')+'週',schedules:[{room:m.room,weekday:m.weekday,periods:m.periods.map(period=>({period,startMinute:CATALOG_PERIODS[period-1][0],endMinute:CATALOG_PERIODS[period-1][1]}))}]};
+ });
+ preview=parsed;$('review').textContent=parsed.map(c=>(byId.has(c.code)?'更新':'新增')+' '+c.code+' '+c.name+' · '+times(prepare(c))).join(' ／ ');$('publish').disabled=false;
+ }catch(e){$('review').textContent=e.message;}
+};
+$('publish').onclick=()=>{
+ if(!preview.length)return;
+ const ids=new Set(preview.map(c=>c.code));
+ const next=[...preview,...state.locals.filter(c=>!ids.has(c.code))];
+ const plans=chosen().map(c=>ids.has(c.code)?prepare(next.find(n=>n.code===c.code)):c);
+ if(plans.some((a,i)=>plans.slice(i+1).some(b=>overlaps(a,b)))){$('review').textContent='變更會造成現有試排衝堂，請先調整試排。';return;}
+ state.locals=next;invalidate();rebuild();refresh();$('review').textContent='已發布至本機示範目錄。';
+};
+for(let i=1;i<=18;i++)$('week').add(new Option('第 '+i+' 週',String(i)));
+rebuild();refresh(false);

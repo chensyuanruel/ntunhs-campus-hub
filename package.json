@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit",
     "account:create": "tsx scripts/create-account.ts",
     "test:prepare": "DATABASE_URL=file:./prisma/p1-test.db tsx scripts/test-db.ts",
-    "test": "npm run test:prepare && npm run test:public-parser && NODE_ENV=development APP_ENV=test DEMO_AUTH=true DATABASE_URL=file:./prisma/p1-test.db tsx --test --test-concurrency=1 tests/security.test.ts tests/planner.test.ts tests/public-courses.test.ts tests/workflows.test.ts tests/completion.test.ts",
+    "test": "npm run test:prepare && npm run test:public-parser && NODE_ENV=development APP_ENV=test DEMO_AUTH=true DATABASE_URL=file:./prisma/p1-test.db tsx --test --test-concurrency=1 tests/*.test.ts",
     "test:e2e": "npm run test:prepare && playwright test",
     "postinstall": "prisma generate",
     "test:production": "npm run test:prepare && npm run build && DATABASE_URL=file:./prisma/p1-test.db tsx tests/production-smoke.ts",
@@ -30,7 +30,8 @@
     "@prisma/client": "7.10.1",
     "bcryptjs": "3.0.3",
     "dotenv": "17.2.3",
-    "next": "16.4.3",
+    "fast-xml-parser": "5.12.1",
+    "next": "16.5.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "0.0.1",
@@ -43,7 +44,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "16.5.1",
     "ical.js": "2.2.1",
     "prisma": "7.10.1",
     "tailwindcss": "^4",
@@ -55,5 +56,13 @@
     "prisma@7.10.1": true,
     "@prisma/engines@7.10.1": true,
     "esbuild@0.25.12": true
+  },
+  "overrides": {
+    "effect": "3.22.6",
+    "prisma": {
+      "mysql2": "3.25.0"
+    },
+    "semver@6": "6.3.2",
+    "semver@7": "7.8.6"
   }
 }

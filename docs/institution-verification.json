@@ -1,0 +1,371 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-14T11:16:25+08:00",
+  "timezone": "Asia/Taipei",
+  "repository": "chensyuanruel/ntunhs-campus-hub",
+  "branch": "codex/institution-portal-20261214",
+  "testedSourceSha": "568bf067d4a9e1c540b52bb8d8138c0408b2ba6f",
+  "baseSha": "47a7329aec56dc98ea8591a01e21eaa9187be57e",
+  "basePullRequest": 6,
+  "pullRequest": 7,
+  "state": "Preview Ready; native registration Awaiting Approval",
+  "risk": "HIGH: owner approved scoped administration and one-time password resets for isolated implementation and testing; no production approval",
+  "merged": false,
+  "deployed": false,
+  "checks": [
+    {
+      "id": "typecheck",
+      "status": "PASS"
+    },
+    {
+      "id": "lint-zero-warnings",
+      "status": "PASS"
+    },
+    {
+      "id": "typescript-functional",
+      "status": "PASS",
+      "count": 78
+    },
+    {
+      "id": "python-public-parser",
+      "status": "PASS",
+      "count": 2
+    },
+    {
+      "id": "apcc-policy-sync",
+      "status": "PASS",
+      "count": 15
+    },
+    {
+      "id": "chrome-e2e-no-retries",
+      "status": "PASS",
+      "count": 29
+    },
+    {
+      "id": "production-build-restart",
+      "status": "PASS"
+    },
+    {
+      "id": "private-deployment-preparation",
+      "status": "PASS"
+    },
+    {
+      "id": "dependency-audit-known-vulnerabilities",
+      "status": "PASS",
+      "count": 0
+    },
+    {
+      "id": "original-database-copy-preservation-tables",
+      "status": "PASS",
+      "count": 35
+    },
+    {
+      "id": "original-accounts-preserved",
+      "status": "PASS",
+      "count": 5
+    },
+    {
+      "id": "native-registration-schema-approval",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "google-calendar-sync",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "library-live-holdings-and-personal-services",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "real-iphone-safari-gps",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "remote-dynamic-staging-production",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "specified-formal-load-environment",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "continuous-ai-runtime",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "complete-iclass-parity",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "floor-navigation",
+      "status": "NOT APPLICABLE",
+      "reason": "Owner deferred floors for this iteration"
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".apcc-state/institution-typecheck.log",
+      "sha256": "4354f4b06dec3e370bf0f0dd1e88f972791b1675f4793b145f0f923fa89cf975",
+      "availability": "local ignored raw evidence"
+    },
+    {
+      "path": ".apcc-state/institution-lint.log",
+      "sha256": "0d07771414f69ba019aaa263b388079f102beee01355a3e58ebbf235935b6ee1",
+      "availability": "local ignored raw evidence"
+    },
+    {
+      "path": ".apcc-state/institution-unit-final.log",
+      "sha256": "64656d57d89f0e85787cc7608d76739aba9c3d20892609619c74da02923592ab",
+      "availability": "local ignored raw evidence"
+    },
+    {
+      "path": ".apcc-state/institution-policy.log",
+      "sha256": "6fb0ce8d5809e9d3d58987f863a676fe3bdb1143dced58f8166cb74de65046c4",
+      "availability": "local ignored raw evidence"
+    },
+    {
+      "path": ".apcc-state/institution-e2e-final.log",
+      "sha256": "dd1134fb0931b9100c0a4b9322ddee5bea3cae333133bc959e5794823389ddfd",
+      "availability": "local ignored raw evidence"
+    },
+    {
+      "path": ".apcc-state/institution-e2e-results.json",
+      "sha256": "bb4e9ee21c13e513ae7fd01a9331cf20dd9ea909e135a0e58d8604b4c945a433",
+      "availability": "local ignored raw evidence"
+    },
+    {
+      "path": ".apcc-state/institution-production-final.log",
+      "sha256": "9327f1560bff40aecf14faec5898810a7f49c75c367fcaa462a2424f8c3e1a83",
+      "availability": "local ignored raw evidence"
+    },
+    {
+      "path": ".apcc-state/institution-deploy-final.log",
+      "sha256": "5382f70568937f1c97a287a5c1044fff769945280bc857b2434080555034ada7",
+      "availability": "local ignored raw evidence"
+    },
+    {
+      "path": ".apcc-state/institution-audit.json",
+      "sha256": "c52a912269de5d82e66144a3ba3b7683cc10b747672a0884b6f71d22418d95d1",
+      "availability": "local ignored raw evidence"
+    },
+    {
+      "path": ".apcc-state/preview-preservation-before.json",
+      "sha256": "6b185e5fc3628dbd17d9d15d76926ff2fd3598dc1d497fbb23165126ce74fc5c",
+      "availability": "local ignored raw evidence"
+    },
+    {
+      "path": ".apcc-state/preview-preservation-result.json",
+      "sha256": "7212f61c28c0b2b301f80fdbdb7fbd9390e4f13eddab3e47f329a5a048bbc756",
+      "availability": "local ignored raw evidence"
+    },
+    {
+      "path": ".apcc-state/preview-migration.log",
+      "sha256": "962bc761dfd7a0836955d159cd08e163e95cd4ba5a158d5ad386bd62ce63af52",
+      "availability": "local ignored raw evidence"
+    },
+    {
+      "path": ".apcc-state/institution-github-final.json",
+      "sha256": "585bb945f34b04456e70a9ef3a9d33e0d73c3eeaf92db71f3976c57725a6fe0b",
+      "availability": "local ignored raw evidence"
+    },
+    {
+      "path": ".apcc-state/institution-github-final.log",
+      "sha256": "20b7166dbf9f6d9064225d14104cfffd867a4d37146b78476ca26aa9f6c1e24d",
+      "availability": "local ignored raw evidence"
+    }
+  ],
+  "screenshots": [
+    {
+      "path": "docs/assets/institution-20261214/after-home-1280.png",
+      "sha256": "e2a4ecd4f5e1c08342e49697395c990d7653a069e934bf7e291ee32bb01de645",
+      "sourceSha": "568bf067d4a9e1c540b52bb8d8138c0408b2ba6f",
+      "capture": "actual anonymous Chrome site; map uses synthetic public gate geolocation, no private user location"
+    },
+    {
+      "path": "docs/assets/institution-20261214/after-home-360.png",
+      "sha256": "07a79dff212b35de9088cac5e9b70fa090b67301f2ecd540ed4a48820dea445f",
+      "sourceSha": "568bf067d4a9e1c540b52bb8d8138c0408b2ba6f",
+      "capture": "actual anonymous Chrome site; map uses synthetic public gate geolocation, no private user location"
+    },
+    {
+      "path": "docs/assets/institution-20261214/before-home-1280.png",
+      "sha256": "67bbd27d27d95a40a9556a100771201404182de2b67b5fb4b4e0368524cc23fe",
+      "sourceSha": "47a7329aec56dc98ea8591a01e21eaa9187be57e",
+      "capture": "actual anonymous Chrome site; map uses synthetic public gate geolocation, no private user location"
+    },
+    {
+      "path": "docs/assets/institution-20261214/before-home-360.png",
+      "sha256": "028f658b14e37d264cc6729fbccde5d1a60cb36c8d09316a8a0042c13ebfe8bd",
+      "sourceSha": "47a7329aec56dc98ea8591a01e21eaa9187be57e",
+      "capture": "actual anonymous Chrome site; map uses synthetic public gate geolocation, no private user location"
+    },
+    {
+      "path": "docs/assets/institution-20261214/library-live.png",
+      "sha256": "ccf915fc02c50a4dff133b34e9a7a6d3924737cdd8204750a15eacd8a0ee2f8c",
+      "sourceSha": "568bf067d4a9e1c540b52bb8d8138c0408b2ba6f",
+      "capture": "actual anonymous Chrome site; map uses synthetic public gate geolocation, no private user location"
+    },
+    {
+      "path": "docs/assets/institution-20261214/map-animation.png",
+      "sha256": "8bde5bb2f7250b73ce7e6832e1b32537995b0a15e7b02ebcda89788c52778d35",
+      "sourceSha": "568bf067d4a9e1c540b52bb8d8138c0408b2ba6f",
+      "capture": "actual anonymous Chrome site; map uses synthetic public gate geolocation, no private user location"
+    }
+  ],
+  "dependencyLockSha256": "448e71b231d3641f35d057360c1fda781d7ffe366b89ccc1653b6f965cc89e79",
+  "github": {
+    "syncedAt": "2026-12-14T03:18:19.518Z",
+    "complete": true,
+    "coverage": {
+      "repository": {
+        "status": "PASS",
+        "checkedAt": "2026-12-14T03:17:48.106Z",
+        "source": "https://api.github.com/repos/chensyuanruel/ntunhs-campus-hub"
+      },
+      "prs": {
+        "status": "PASS",
+        "checkedAt": "2026-12-14T03:17:48.748Z",
+        "source": "https://api.github.com/repos/chensyuanruel/ntunhs-campus-hub/pulls?state=all"
+      },
+      "issues": {
+        "status": "PASS",
+        "checkedAt": "2026-12-14T03:17:49.507Z",
+        "source": "https://api.github.com/repos/chensyuanruel/ntunhs-campus-hub/issues?state=all"
+      },
+      "branches": {
+        "status": "PASS",
+        "checkedAt": "2026-12-14T03:17:50.155Z",
+        "source": "https://api.github.com/repos/chensyuanruel/ntunhs-campus-hub/branches"
+      },
+      "forks": {
+        "status": "PASS",
+        "checkedAt": "2026-12-14T03:17:50.725Z",
+        "source": "https://api.github.com/repos/chensyuanruel/ntunhs-campus-hub/forks"
+      },
+      "commits": {
+        "status": "PASS",
+        "checkedAt": "2026-12-14T03:17:51.257Z",
+        "source": "https://api.github.com/repos/chensyuanruel/ntunhs-campus-hub/commits"
+      },
+      "workflows": {
+        "status": "PASS",
+        "checkedAt": "2026-12-14T03:17:51.728Z",
+        "source": "https://api.github.com/repos/chensyuanruel/ntunhs-campus-hub/actions/workflows"
+      },
+      "runs": {
+        "status": "PASS",
+        "checkedAt": "2026-12-14T03:17:52.250Z",
+        "source": "https://api.github.com/repos/chensyuanruel/ntunhs-campus-hub/actions/runs"
+      },
+      "deployments": {
+        "status": "PASS",
+        "checkedAt": "2026-12-14T03:17:52.778Z",
+        "source": "https://api.github.com/repos/chensyuanruel/ntunhs-campus-hub/deployments"
+      }
+    },
+    "prs": [
+      {
+        "number": 7,
+        "state": "open",
+        "draft": true,
+        "headSha": "b4c3db27f149b537f9db8d8e020a952dc8526b73",
+        "baseSha": "47a7329aec56dc98ea8591a01e21eaa9187be57e",
+        "sourceRepository": "chensyuanruel/ntunhs-campus-hub",
+        "sourceBranch": "codex/institution-portal-20261214",
+        "commits": 3,
+        "files": 78
+      },
+      {
+        "number": 6,
+        "state": "open",
+        "draft": true,
+        "headSha": "47a7329aec56dc98ea8591a01e21eaa9187be57e",
+        "baseSha": "6ec67951bfa7d8c9d3fa20fdc703af0932fe7c82",
+        "sourceRepository": "chensyuanruel/ntunhs-campus-hub",
+        "sourceBranch": "codex/course-requirements-20261213",
+        "commits": 17,
+        "files": 83
+      },
+      {
+        "number": 5,
+        "state": "open",
+        "draft": false,
+        "headSha": "66335b501bae5b256fe984802df3fb7563855e8e",
+        "baseSha": "6ec67951bfa7d8c9d3fa20fdc703af0932fe7c82",
+        "sourceRepository": "hellow5418888/ntunhs-campus-hub",
+        "sourceBranch": "ly",
+        "commits": 7,
+        "files": 10
+      },
+      {
+        "number": 4,
+        "state": "open",
+        "draft": true,
+        "headSha": "265f5548d86677dbed7be0e5e0fb57710cf2a604",
+        "baseSha": "6ec67951bfa7d8c9d3fa20fdc703af0932fe7c82",
+        "sourceRepository": "chensyuanruel/ntunhs-campus-hub",
+        "sourceBranch": "codex/apcc-control-foundation",
+        "commits": 3,
+        "files": 29
+      },
+      {
+        "number": 3,
+        "state": "open",
+        "draft": true,
+        "headSha": "7fc890d8bf6d265f0aaae19fe821c7978805b241",
+        "baseSha": "6ec67951bfa7d8c9d3fa20fdc703af0932fe7c82",
+        "sourceRepository": "chensyuanruel/ntunhs-campus-hub",
+        "sourceBranch": "codex/pr1-compatibility-fixes",
+        "commits": 6,
+        "files": 9
+      },
+      {
+        "number": 2,
+        "state": "open",
+        "draft": true,
+        "headSha": "22637b2e76f09f3cf80a5571ffb26200478d1e27",
+        "baseSha": "6ec67951bfa7d8c9d3fa20fdc703af0932fe7c82",
+        "sourceRepository": "chensyuanruel/ntunhs-campus-hub",
+        "sourceBranch": "codex/apcc-integration",
+        "commits": 1,
+        "files": 8
+      },
+      {
+        "number": 1,
+        "state": "open",
+        "draft": false,
+        "headSha": "3100793a80c01d2a1c49b8d8552c9e96d55b4cdc",
+        "baseSha": "6ec67951bfa7d8c9d3fa20fdc703af0932fe7c82",
+        "sourceRepository": "hellow5418888/ntunhs-campus-hub",
+        "sourceBranch": "Chan-li-yang",
+        "commits": 5,
+        "files": 5
+      }
+    ]
+  },
+  "preview": {
+    "url": "http://127.0.0.1:3211",
+    "audience": "local machine only",
+    "database": "read-only consistent backup of original dev.db, migrated only inside isolated copy; no seed",
+    "remotePreview": null,
+    "originalDatabaseModified": false
+  },
+  "approval": {
+    "approved": [
+      "management scope split",
+      "one-time password reset",
+      "preserve all accounts and data"
+    ],
+    "pending": [
+      "three native registration tables; see docs/proposals/native-registration.md"
+    ],
+    "automaticReviewRejection": "Major persistent Schema change requires explicit owner approval; no alternative storage workaround implemented"
+  },
+  "automation": {
+    "ciEnabled": false,
+    "autoMergeEnabled": false,
+    "continuousAIRuntime": false
+  },
+  "testScope": "All automated writes used p1-test.db or temporary databases. Original dev.db copied read-only; 35 old business tables verified by all original column hashes and counts after additive migrations. No original account password was reset. Documentation-only commits after testedSourceSha do not authorize new head auto-merge.",
+  "pullRequestUrl": "https://github.com/chensyuanruel/ntunhs-campus-hub/pull/7"
+}

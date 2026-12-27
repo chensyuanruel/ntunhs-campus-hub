@@ -1,9 +1,9 @@
-import { Suspense } from "react";
-import { pageActor } from "@/lib/page-auth";
-import { db } from "@/lib/db";
-import { listPlans,readRules } from "@/lib/plans";
-import { Workspace,LoadingPanel } from "@/components/workspace";
-import { PlannerClient } from "@/components/planner-client";
-async function Planner({searchParams}:{searchParams:Promise<{plan?:string}>}){const actor=await pageActor();if(actor.role!=="STUDENT")return <Workspace title="選課方案僅供學生使用" description="教師與管理員可查閱公開模擬課程，不能代替學生修改私人方案。"><p className="workspace-panel">請登入本站學生帳號進行模擬。</p></Workspace>;
- const [plans,terms,rules,query]=await Promise.all([listPlans(actor),db.term.findMany({where:{active:true},select:{id:true,name:true},orderBy:{startAt:"asc"}}),readRules(),searchParams]);return <Workspace title="規劃你的模擬學期" description={`每份方案限一個學期；目前本站模擬上限 ${rules.maxCredits} 學分，可由管理員調整，非校方政策。`}><PlannerClient initialPlans={plans} terms={terms} initialSelected={query.plan}/></Workspace>;}
-export default function Page(props:{searchParams:Promise<{plan?:string}>}){return <Suspense fallback={<LoadingPanel/>}><Planner {...props}/></Suspense>;}
+import Link from 'next/link';
+import {Suspense} from 'react';
+import {pageActor} from '@/lib/page-auth';
+import {db} from '@/lib/db';
+import {planInclude,planAssessment} from '@/lib/plans';
+import {Workspace,LoadingPanel} from '@/components/workspace';
+import {SimplePlanner} from '@/components/simple-planner';
+async function Content({searchParams}:{searchParams:Promise<{term?:string}>}){const actor=await pageActor();if(actor.role!=='STUDENT')return <Workspace title="學生試排課表" description="請使用學生身分規劃自己的課表。"><Link href="/courses">查詢課程</Link></Workspace>;const {term:termId}=await searchParams;const terms=await db.term.findMany({where:{active:true,courses:{some:{active:true}}},orderBy:{startAt:'desc'}});const term=terms.find(t=>t.id===termId)??terms[0];const plan=term?await db.plan.findFirst({where:{userId:actor.id,termId:term.id,current:true},include:planInclude}):null;return <Workspace title="我的試排課表" description="直接加入課程，每學期一份目前試排。"><div className="quick-links">{terms.length>1&&terms.map(t=><a key={t.id} href={`/planner?term=${t.id}`} aria-current={t.id===term.id?'page':undefined}>{t.name}</a>)}</div><SimplePlanner key={term?.id??'none'} initial={plan?{...plan,assessment:await planAssessment(plan)}:null} termName={term?.name??'尚無開課學期'}/></Workspace>;}
+export default function Page(props:{searchParams:Promise<{term?:string}>}){return <Suspense fallback={<LoadingPanel/>}><Content {...props}/></Suspense>;}

@@ -1,0 +1,4 @@
+import {spawnSync} from 'node:child_process';
+function run(planId:string,restore:boolean){if(!/^[a-zA-Z0-9_-]*$/.test(planId))throw Error('測試方案ID格式錯誤');const result=spawnSync('python3',['-c',"import sqlite3,sys,json; c=sqlite3.connect('prisma/p1-test.db'); c.execute('PRAGMA foreign_keys=ON'); rows=c.execute('SELECT id FROM Plan WHERE userId=? AND termId=? AND current=1',('student-a','ntunhs-1151')).fetchall(); c.execute('UPDATE Plan SET current=0 WHERE userId=? AND termId=?',('student-a','ntunhs-1151')); c.execute('UPDATE Plan SET current=1 WHERE id=? AND userId=? AND termId=?',(sys.argv[1],'student-a','ntunhs-1151')); c.commit(); print(json.dumps(rows[0][0] if rows else '')); c.close()",planId],{encoding:'utf8'});if(result.status!==0)throw Error('隔離方案fixture設定失敗');return restore?'':JSON.parse(result.stdout) as string;}
+export const useCurrentFixture=(planId:string)=>run(planId,false);
+export const restoreCurrentFixture=(planId:string)=>run(planId,true);

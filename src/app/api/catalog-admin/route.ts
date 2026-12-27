@@ -1,0 +1,5 @@
+import { currentActor, checkOrigin, readBody, json, failure } from '@/lib/http';
+import { AppError, rateLimit, requireCourseAdmin } from '@/lib/security';
+import { previewCatalog, confirmCatalog, catalogAdminData } from '@/lib/course-management';
+export async function GET(request:Request) {try {const actor=await currentActor();requireCourseAdmin(actor);const termId=new URL(request.url).searchParams.get('termId')??undefined;return json(await catalogAdminData(actor,termId));}catch(error){return failure(error);}}
+export async function POST(request:Request) {try {checkOrigin(request);const actor=await currentActor();requireCourseAdmin(actor);await rateLimit(`catalog-admin:${actor.id}`,30);const body=await readBody(request);if(!body||typeof body!=='object'||Array.isArray(body))throw new AppError(422,'INVALID_BODY','請提供操作物件。');const {action,...data}=body as Record<string,unknown>;if(action==='preview')return json({result:await previewCatalog(actor,data)});if(action==='confirm')return json({result:await confirmCatalog(actor,data)});throw new AppError(404,'NOT_FOUND','找不到這項課程管理操作。');}catch(error){return failure(error);}}

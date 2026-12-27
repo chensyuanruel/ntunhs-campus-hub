@@ -1,12 +1,12 @@
 import { createHash, randomBytes } from "node:crypto";
-import { compare } from "bcryptjs";
+import { compare, hash } from "bcryptjs";
 import { z } from "zod";
 import { db } from "./db";
 import type { Prisma, Role } from "@/generated/prisma/client";
-export const NOTICE = "非官方私人測試平台｜公開課程快照與模擬資料分別標示｜校務操作僅本站模擬";
+export {NOTICE} from "./constants";
 export const SESSION_COOKIE = "campus_session";
-export const publicUserSelect = { id: true, username: true, displayName: true, role: true, version: true } as const;
-export type Actor = Prisma.UserGetPayload<{ select: typeof publicUserSelect }>;
+export const publicUserSelect = { id: true, username: true, displayName: true, role: true, version: true, adminScope: true } as const;
+export type Actor = Omit<Prisma.UserGetPayload<{ select: typeof publicUserSelect }>,"adminScope"> & {adminScope?:string};
 export class AppError extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }
 }
@@ -16,14 +16,15 @@ export function demoAllowed(env: { NODE_ENV?: string; APP_ENV?: string; DEMO_AUT
 export function hashToken(token: string) { return createHash("sha256").update(token).digest("hex"); }
 export async function actorForToken(token?: string): Promise<Actor> {
   if (!token || !/^[a-f0-9]{64}$/.test(token)) throw new AppError(401,"UNAUTHENTICATED","請先登入本站帳號。");
-  const session = await db.session.findUnique({ where: { tokenHash: hashToken(token) }, include: { user: { select: { ...publicUserSelect, active: true, isDemo: true } } } });
-  if (!session || session.expiresAt <= new Date() || !session.user.active || (session.user.isDemo && !demoAllowed())) throw new AppError(401,"UNAUTHENTICATED","登入已失效，請重新登入。");
-  const { id, username, displayName, role, version } = session.user;
-  return { id, username, displayName, role, version };
+  const session = await db.session.findUnique({ where: { tokenHash: hashToken(token) }, include: { user: { select: { ...publicUserSelect, active: true, isDemo: true, passwordResetRequired: true } } } });
+  if (!session || session.expiresAt <= new Date() || !session.user.active || session.user.passwordResetRequired || (session.user.isDemo && !demoAllowed())) throw new AppError(401,"UNAUTHENTICATED","登入已失效，請重新登入。");
+  const { id, username, displayName, role, version, adminScope } = session.user;
+  return { id, username, displayName, role, version, adminScope };
 }
 export function requireRole(actor: Actor, roles: Role[]) {
-  if (!roles.includes(actor.role)) throw new AppError(403,"FORBIDDEN","此帳號沒有操作權限。");
+  if (!roles.includes(actor.role) || (actor.role==="ADMIN"&&actor.adminScope==="COURSE")) throw new AppError(403,"FORBIDDEN","此帳號沒有操作權限。");
 }
+export function requireCourseAdmin(actor:Actor){if(actor.role!=="ADMIN"||!["SYSTEM","COURSE"].includes(actor.adminScope??"SYSTEM"))throw new AppError(403,"FORBIDDEN","此帳號沒有課程管理權限。");}
 export async function createSession(userId: string, oldToken?: string) {
   const token = randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + 8 * 60 * 60 * 1000);
@@ -57,12 +58,14 @@ export async function demoLogin(accountId: string) {
   if (!user) throw new AppError(422,"INVALID_ACCOUNT","請選擇有效的示範帳號。");
   return user;
 }
+let placeholder: Promise<string> | undefined;
 export async function passwordLogin(username: string, password: string) {
   const user = await db.user.findUnique({ where: { username } });
   // A real hash is used even for unknown users to reduce username timing differences.
-  const dummy = "$2b$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW";
+  placeholder ??= hash(randomBytes(32).toString('hex'),12);
+  const dummy = await placeholder;
   const valid = Buffer.byteLength(password)<=72 && await compare(password, user?.passwordHash ?? dummy);
-  if (!user || !user.active || user.isDemo || !user.passwordHash || !valid) throw new AppError(401,"INVALID_CREDENTIALS","本站帳號或密碼不正確。");
+  if (!user || !user.active || user.passwordResetRequired || user.isDemo || !user.passwordHash || !valid) throw new AppError(401,"INVALID_CREDENTIALS","本站帳號或密碼不正確。");
   return user;
 }
 export async function ownProfile(actor: Actor, id: string) {
@@ -89,4 +92,6 @@ export async function assignedCourse(actor: Actor, id: string) {
   return assignment.course;
 }
 
-export function effectiveAdminWhere(){return {role:"ADMIN" as const,active:true,...(demoAllowed()?{}:{isDemo:false})};}
+export function effectiveAdminWhere(){return {role:"ADMIN" as const,adminScope:"SYSTEM",active:true,passwordResetRequired:false,...(demoAllowed()?{}:{isDemo:false})};}
+
+export async function requireSystemAdminNow(actor:Actor,client:Prisma.TransactionClient=db){if(!await client.user.findFirst({where:{id:actor.id,...effectiveAdminWhere()},select:{id:true}}))throw new AppError(403,"FORBIDDEN","系統管理權限已變更，請重新登入。");}

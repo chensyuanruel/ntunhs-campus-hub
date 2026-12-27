@@ -32,3 +32,7 @@ Google AI Studio 發布回報 `Requested entity was not found`；自動修復遭
 https://ntunhs-campus-hub-demo.lemonycloud1.chatgpt.site
 
 本機瀏覽器另已驗證：1,274 門課程載入、搜尋「R語言」得到 2 筆結果、展開課程可查看教師／教室／星期與節次。
+
+## 2026-12-14 公開成果頁更新
+
+版本2沿用原Site與公開範圍，在 `/updates/20261214/` 提供匿名真實截圖、手機／桌面改版前後切換、修改摘要及正確合併狀態。原有展示頁保留，首頁新增成果連結。已驗證本機360px與桌面、JS／資源、實際公開網址與圖片；完整動態網站尚未遠端部署。詳見docs/TEAM_UPDATE_20261214.md及docs/public-share-20261214.json。

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "repository": "chensyuanruel/ntunhs-campus-hub",
+  "date": "2026-12-23",
+  "timezone": "Asia/Taipei",
+  "sourceSha": "1708704168274dfb35748c308dbee5d1107d5058",
+  "baseSha": "db33a19375196303d2cc1b2d342137b348c2362a",
+  "publicKeySha256": "8817f28abcf9010fd9d8ae6ca4bc2bf848001887f3f749bbf4c35116d5a5663d",
+  "channel": {
+    "branch": "codex/deployment-channel",
+    "path": "deploy/restart.json",
+    "sha": "ea4d83893c36934a262712e47ad949048e70d3c7",
+    "rawReadback": "idle",
+    "liveRequestSent": false
+  },
+  "checks": {
+    "tests/windows-restart.test.py": {
+      "status": "PASS",
+      "count": 8,
+      "channel": "temporary local Git remote and test key"
+    },
+    "tests/windows-update.test.py": {
+      "status": "PASS",
+      "count": 15
+    },
+    "nodeSyntaxAndChangedRouteAndEnvelopeLint": "PASS",
+    "cleanTypecheckBeforeTypegen": "FAIL LayoutProps missing",
+    "nextTypegenThenTypecheckAndBuild": "PASS isolated copy with test database",
+    "offlineOperatorKeyMatch": "PASS",
+    "localNextRestart": "PASS isolated loopback production build on ephemeral port, new PID, unchanged SQLite checksum, same SHA, matching header, health, duplicate ignored, RestartAccepted and RestartVerified",
+    "windowsSchedulerAndLiveDatabase": "BLOCKED no Windows access",
+    "publicTunnelRestart": "BLOCKED Windows activation pending"
+  },
+  "sourceMacDatabaseFrozen": true,
+  "paidResourcesAdded": false
+}

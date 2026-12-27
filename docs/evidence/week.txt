@@ -1,0 +1,4 @@
+cffa7fd2a10c320d2f239e07334d8ec01c958783
+0e8b679d1b132e15a61d61b6f589f9e28478efbe
+f1b05432c6efcfd20d677b557d845d535d4ef904978968d907cfc0e4f57bd610  /private/tmp/week-demo/index.html
+2026-12-27 Google https://ntunhs-campus-hub.ai.studio/ SHA256 matched. week-test.mjs Chrome 360/1366 PASS 98 slots, Mon 1 59 results, F906, F601, simulated GPS, animation element. smoke.mjs local Chrome 1366/360/375 PASS.

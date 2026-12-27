@@ -41,3 +41,5 @@ Windows免費自動更新：程式／15項測試已完成，但主機一次性�
 未完成項目見BLOCKERS。原生選課三表仍待明確批准；圖書個人服務／Google同步仍缺介接。APCC雲端本輪未復驗，CI、自動合併與持續AI未啟用。Mac通道可持續提供網站，不代表Codex關閉後有AI工作。
 
 歷史報告保留於institution-verification-20261214.md、interactive-verification-20261214.md及TEAM_UPDATE_20261214.md。舊報告的「通道待批准／未部署」是批准前歷史，已由本次部署紀錄取代。
+
+2026-12-27 台北｜Google 展示已恢復七天課表與導航。詳見 docs/evidence/week.txt。Windows 未改。

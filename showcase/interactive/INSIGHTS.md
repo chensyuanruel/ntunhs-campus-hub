@@ -4,7 +4,7 @@
 
 ## 建置
 
-在 showcase/interactive 執行 node build.mjs ../../.apcc-state/metrics，再執行 node build-server.mjs ../../.apcc-state/metrics。目錄須有私人 verifier 檔，格式為 24 隨機位元組的十六進位鹽值、冒號、以該字串及擁有者密碼執行 Node scrypt 的 32 位元組十六進位結果。勿重建既有驗證值。透過 AI Studio 發布兩個建置產物及 release-package.json（雲端名為 package.json）。SQL_HOST、SQL_USER、SQL_PASSWORD、SQL_DB_NAME 只由平台透過 Cloud SQL Auth Proxy 提供。首次 API 呼叫僅建立缺少的 hub_ 資料表與索引，不修改校園系統。
+在 showcase/interactive 執行 node build.mjs ../../.apcc-state/metrics，再執行 node build-server.mjs ../../.apcc-state/metrics。目錄須有私人 verifier 檔，格式為 24 隨機位元組的十六進位鹽值、冒號、以該字串及擁有者密碼執行 Node scrypt 的 32 位元組十六進位結果。勿重建既有驗證值。透過 AI Studio 發布兩個建置產物及 release-package.json（雲端名為 package.json）。SQL_HOST、SQL_USER、SQL_PASSWORD、SQL_DB_NAME 只由平台透過 Cloud SQL Auth Proxy 提供。發布前以平台遷移工具執行 hub.sql，網站帳號禁止建表，不修改校園系統。
 
 ## 驗證
 

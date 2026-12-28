@@ -32,19 +32,19 @@ nav{gap:5px}nav button{padding:8px 12px}
 #filterHint{margin:10px 0;color:#435f6c;font-size:14px}
 @media(max-width:900px){.criteria{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){.criteria label:first-child,.criteria label:last-child{grid-column:1/-1}}
-#terms{display:inline-flex;gap:4px;border-radius:12px;background:#082c36;padding:4px}
-#terms a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 14px;color:white;text-decoration:none;border-radius:9px;font-size:15px;font-weight:650}
-#terms [aria-current]{background:#b3f2d7;color:#103a47}
-#terms a:focus-visible{outline:3px solid #eb8920}
+.termSwitch{display:inline-flex;gap:4px;border-radius:12px;background:#082c36;padding:4px}
+.termSwitch a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 14px;color:white;text-decoration:none;border-radius:9px;font-size:15px;font-weight:650}
+.termSwitch [aria-current]{background:#b3f2d7;color:#103a47}
+.termSwitch a:focus-visible{outline:3px solid #eb8920}
 .hero #asOf{margin-top:10px;letter-spacing:0}
-@media(max-width:480px){#terms{width:100%}#terms a{flex:1;padding:5px 2px;font-size:14px}}
+@media(max-width:480px){.termSwitch{width:100%}.termSwitch a{flex:1;padding:5px 2px;font-size:14px}}
 </style></head>
 <body><header><b><i>北</i> NTUNHS Campus Hub</b><small>第七組 · 互動展示</small><nav aria-label="工作區"><button data-view="browse" aria-pressed="true">找課程</button><button data-view="plan">週課表 <span id="count">0</span></button><button data-view="guide">校園導航</button><button data-view="student">學生</button><button data-view="teacher">教師</button><button data-view="books">圖書館</button><button data-view="admin">管理演練</button></nav></header>
 <main>
 <div id="desk" hidden></div><div id="browse">
 <div class="hero">
 <svg viewBox="0 0 380 200" aria-hidden="true" fill="none" stroke="#88d8c8" stroke-width="1.8"><circle cx="255" cy="79" r="48" fill="#f6d794" stroke="none"/><path d="M0 173L128 87L193 129L320 34L390 95V220H0" fill="#285965"/><path d="M0 186L162 143L254 168L380 94V210H0" fill="#12796d"/><path d="M80 200V120L160 95V64L217 30L274 64V94L351 119V200" fill="#144453"/><path d="M142 75L217 29L292 75M168 74H266M194 200V127Q217 103 240 127V200M165 95V200M270 95V200M90 142H155M280 142H343M90 162H155M280 162H343"/><circle cx="217" cy="81" r="15"/><path d="M217 71V81L224 86"/></svg>
-<div id="terms" role="group" aria-label="選擇學期">
+<div id="terms" class="termSwitch" role="group" aria-label="選擇學期">
 <a id="term1151" href="?term=1151">115-1 上學期</a>
 <a id="term1152" href="?term=1152">115-2 下學期</a>
 </div>
@@ -72,7 +72,12 @@ nav{gap:5px}nav button{padding:8px 12px}
 <section><div class="row"><h2 id="total" aria-live="polite"></h2><button id="summary" class="secondary" data-view="plan"></button></div><div class="cards" id="cards"></div><button id="more">顯示更多課程</button></section>
 </div>
 <div id="plan" hidden>
-<div class="hero"><p><span id="planTerm"></span>　/　模擬課表</p><h1 id="credits"></h1><div class="tools"><button id="simulate">一鍵模擬加選</button><button id="ics">匯入 Google 日曆</button><button data-view="browse">繼續找課</button></div></div>
+<div class="hero">
+<div id="planTerms" class="termSwitch" role="group" aria-label="切換週課表學期">
+<a id="plan1151" href="?term=1151&amp;view=plan">115-1 上學期</a>
+<a id="plan1152" href="?term=1152&amp;view=plan">115-2 下學期</a>
+</div>
+<p style="margin-top:10px"><span id="planTerm"></span>　/　模擬課表</p><h1 id="credits"></h1><div class="tools"><button id="simulate">一鍵模擬加選</button><button id="ics">匯入 Google 日曆</button><button data-view="browse">繼續找課</button></div></div>
 <div id="reason" hidden></div><div id="outcome" aria-live="polite"></div><section><div class="row"><h2>我的週課表</h2><select id="week" aria-label="檢視週次"><option value="0">全部週次</option></select></div><p>點 ＋ 查這一節的課，點課名查看教室位置。</p><div id="grid"></div><div id="planList"></div></section>
 <details class="paper"><summary>核對選課清單與校方入口</summary><p>本頁不送件。正式選課結果請登入學校系統查證。</p><textarea readonly aria-label="預排課程清單" id="copy"></textarea><a href="https://system16.ntunhs.edu.tw/myNTUNHS_coc/" target="_blank" rel="noopener noreferrer">前往校方核對 ↗</a></details>
 </div>

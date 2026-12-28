@@ -10,6 +10,9 @@ const normal=s=>s.normalize('NFKC').replace(/\s/g,'').toLowerCase();
 const escapeText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const spring=snapshot.term==='1152';
 $('term'+snapshot.term).setAttribute('aria-current','page');
+const activePlanTerm=$('plan'+snapshot.term);
+activePlanTerm.setAttribute('aria-current','page');
+activePlanTerm.removeAttribute('href');
 $('planTerm').textContent=snapshot.termLabel;
 const asOf=new Date(snapshot.verifiedAt).toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei'});
 $('asOf').textContent=snapshot.termLabel+' · '+asOf+' 公開快照 · '+snapshot.courseCount.toLocaleString('zh-TW')+' 門';
@@ -301,6 +304,7 @@ function similar(a,b){
 $('localFind').oninput=()=>{for(const item of $('locals').children)item.hidden=!normal(item.textContent).includes(normal($('localFind').value));};
 const {showDesk,audit}=createDesk({term:semester.name,$,escapeText,chosen,times,switchView,flash});
 drawRoute();rebuild();refresh(false);
+if(new URLSearchParams(location.search).get('view')==='plan')switchView('plan');
 for(const major of [...new Set(original.map(c=>c.department))].sort((a,b)=>a.localeCompare(b,'zh-TW')))$('major').add(new Option(major,major));
 $('major').value='資訊管理系日間部四技';
 $('major').onchange=()=>{

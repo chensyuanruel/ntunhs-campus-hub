@@ -39,6 +39,15 @@ for(const [engine,width] of [[chromium,1366],[chromium,360],[webkit,390]]){
   assert.equal(dates[0],'20270216');
   assert.equal(dates.at(-1),'20270615');
   assert(!dates.includes('20270406'));
+  for(const [term,title] of [['1151','R語言'],['1152','人工智慧專題討論']]){
+   await p.click('#plan'+term);
+   await p.waitForSelector('#plan'+term+'[aria-current=page]:visible');
+   assert((await p.innerText('#planList')).includes(title));
+   assert.equal(await p.innerText('#count'),'1');
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+  await p.reload();
+  await p.waitForSelector('#plan1152[aria-current=page]:visible');
   await p.click('nav [data-view=browse]');
   await p.click('#term1151');
   await check('1151','1,274');

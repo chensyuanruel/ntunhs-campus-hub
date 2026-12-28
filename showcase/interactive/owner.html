@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>北護選課｜私人使用報告</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font:
+        16px/1.55 system-ui,
+        sans-serif;
+      color: #143443;
+      background: #f1f6f7;
+      margin: 0;
+    }
+    main {
+      max-width: 1100px;
+      margin: auto;
+      padding: 24px 4%;
+    }
+    header,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header {
+      background: #103a47;
+      color: white;
+      padding: 18px 5%;
+    }
+    header b {
+      letter-spacing: 0.05em;
+    }
+    h1 {
+      font-size: 26px;
+    }
+    h2 {
+      font-size: 18px;
+      margin: 0 0 15px;
+    }
+    small,
+    label {
+      color: #476570;
+    }
+    section,
+    form,
+    article {
+      background: white;
+      border: 1px solid #d9e6e6;
+      border-radius: 18px;
+      padding: 20px;
+      margin: 14px 0;
+    }
+    form {
+      max-width: 390px;
+      margin: 9vh auto;
+    }
+    input,
+    button {
+      font: inherit;
+      padding: 11px;
+      border-radius: 10px;
+      border: 1px solid #b4ccce;
+    }
+    input,
+    form button {
+      width: 100%;
+      margin: 5px 0 15px;
+    }
+    button {
+      cursor: pointer;
+      background: #066b5e;
+      color: white;
+      border: 0;
+      font-weight: 600;
+    }
+    button:disabled {
+      opacity: 0.45;
+    }
+    #tiles,
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .grid {
+      grid-template-columns: 1fr 1fr;
+    }
+    article {
+      margin: 0;
+      padding: 16px;
+    }
+    article b {
+      display: block;
+      font-size: 26px;
+      color: #056955;
+    }
+    p {
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #dae7e8;
+    }
+    .row span {
+      overflow-wrap: anywhere;
+      max-width: 80%;
+    }
+    svg {
+      width: 100%;
+      max-height: 220px;
+    }
+    #msg {
+      color: #a32c16;
+    }
+    #chart {
+      overflow-x: auto;
+    }
+    #chart svg {
+      min-width: 570px;
+    }
+    #exit {
+      background: white;
+      color: #113b46;
+    }
+    @media (max-width: 650px) {
+      #tiles {
+        grid-template-columns: 1fr 1fr;
+      }
+      .grid {
+        display: block;
+      }
+      article {
+        padding: 12px;
+      }
+      section {
+        padding: 15px;
+      }
+    }
+  </style>
+  <header>
+    <b>NTUNHS　/　私人統計</b><button id="exit" hidden>登出</button>
+  </header>
+  <main>
+    <p id="msg" role="alert"></p>
+    <form id="login" method="post">
+      <h1>網站擁有者登入</h1>
+      <label>帳號<input id="user" autocomplete="username" required /></label
+      ><label
+        >密碼<input
+          type="password"
+          id="pass"
+          autocomplete="current-password"
+          required /></label
+      ><button>登入後台</button
+      ><small>限網站擁有者使用。30 分鐘後或重新整理需重新登入。</small>
+    </form>
+    <div id="report" hidden>
+      <div class="row">
+        <h1>網站使用概況</h1>
+        <small id="stamp"></small>
+      </div>
+      <div id="tiles"></div>
+      <p>
+        <small
+          >僅統計同意的瀏覽器。在線為最近 60
+          秒收到活動的瀏覽器估計值，尖峰為歷來最高觀測值。清除瀏覽器資料或換裝置會重複計算。回饋可獨立送出。</small
+        >
+      </p>
+      <section>
+        <h2>最近 14 天 · 每日訪客</h2>
+        <div id="chart"></div>
+      </section>
+      <div class="grid">
+        <section>
+          <h2>功能使用次數</h2>
+          <div id="features"></div>
+        </section>
+        <section>
+          <h2>熱門搜尋課程</h2>
+          <div id="courses"></div>
+          <small>只計入完整課名或課號命中。同名課以第一筆結果識別。</small>
+        </section>
+      </div>
+      <section>
+        <h2>同學回饋</h2>
+        <div id="feedback"></div>
+        <div class="row">
+          <button id="prev">上一頁</button><span id="page"></span
+          ><button id="next">下一頁</button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let token = "",
+      offset = 0,
+      seq = 0,
+      timer;
+    const features = {
+      search: "搜尋",
+      ics: "點選匯出日曆",
+      auto: "一鍵排課點擊",
+      simulate: "模擬加選",
+      when: "依空堂找課",
+      browse: "找課程",
+      plan: "週課表",
+      guide: "導航",
+      books: "圖書館",
+      student: "學生",
+      teacher: "教師",
+    };
+    function el(tag, text) {
+      const e = document.createElement(tag);
+      e.textContent = text;
+      return e;
+    }
+    async function api(path, data = {}) {
+      const r = await fetch(path, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Owner-Session": token,
+        },
+        body: JSON.stringify(data),
+        cache: "no-store",
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!r.ok) throw r.status;
+      return r.json();
+    }
+    function clear() {
+      seq++;
+      token = "";
+      offset = 0;
+      clearTimeout(timer);
+      $("report").hidden = $("exit").hidden = true;
+      $("login").hidden = false;
+      for (const id of [
+        "feedback",
+        "features",
+        "courses",
+        "tiles",
+        "chart",
+        "stamp",
+        "page",
+        "msg",
+      ])
+        $(id).replaceChildren();
+    }
+    function rows(id, data) {
+      const target = $(id);
+      target.replaceChildren();
+      if (!data.length) target.textContent = "尚無資料";
+      for (const [label, n] of data) {
+        const row = el("div", "");
+        row.className = "row";
+        row.append(el("span", label), el("b", n));
+        target.append(row);
+      }
+    }
+    function draw(d) {
+      const c = d.counts;
+      $("tiles").replaceChildren();
+      for (const [name, v] of [
+        ["目前在線", c.online],
+        ["今日訪客", c.today],
+        ["累計訪客", c.total],
+        ["最高同時在線", c.peak],
+        [
+          "行動 / 電腦",
+          c.total > 0
+            ? Math.round((c.mobile * 100) / c.total) +
+              "% / " +
+              (100 - Math.round((c.mobile * 100) / c.total)) +
+              "%"
+            : "—",
+        ],
+        ["AI 排課點擊", d.features.find((x) => x.action === "auto")?.n || 0],
+        ["平均滿意度", c.rating ? c.rating + " / 5" : "—"],
+        ["回饋總數", c.feedback],
+      ]) {
+        const a = el("article", "");
+        a.append(el("small", name), el("b", v));
+        $("tiles").append(a);
+      }
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 700 195");
+      function shape(type, attrs, text = "") {
+        const e = document.createElementNS(svg.namespaceURI, type);
+        for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+        e.textContent = text;
+        svg.append(e);
+      }
+      const max = Math.max(1, ...d.days.map((x) => +x.n));
+      const points = d.days.map((x, i) => [
+        25 + 50 * i,
+        152 - (123 * x.n) / max,
+      ]);
+      shape("polyline", {
+        points: points.join(" "),
+        fill: "none",
+        stroke: "#0b8274",
+        "stroke-width": 3,
+      });
+      points.forEach(([x, y], i) => {
+        shape("circle", { cx: x, cy: y, r: 4, fill: "#087065" });
+        for (const [h, t] of [
+          [y - 11, d.days[i].n],
+          [180, d.days[i].day],
+        ])
+          shape(
+            "text",
+            {
+              x,
+              y: h,
+              fill: "#385565",
+              "text-anchor": "middle",
+              "font-size": 13,
+            },
+            t,
+          );
+      });
+      $("chart").replaceChildren(svg);
+      rows(
+        "features",
+        d.features.map((x) => [features[x.action], x.n]),
+      );
+      rows(
+        "courses",
+        d.courses.map((x) => [x.name, x.n]),
+      );
+      $("feedback").replaceChildren();
+      if (!d.feedback.length) $("feedback").textContent = "尚無回饋";
+      for (const f of d.feedback)
+        $("feedback").append(
+          el("hr", ""),
+          el("b", f.kind + " · " + f.stars + " / 5　"),
+          el("small", f.posted),
+          el("p", f.body),
+        );
+      $("prev").disabled = !offset;
+      $("next").disabled = offset + 20 >= +c.feedback;
+      $("page").textContent = "第 " + (offset / 20 + 1) + " 頁";
+      $("stamp").textContent =
+        "台北時間 " +
+        new Date().toLocaleTimeString("zh-TW", { timeZone: "Asia/Taipei" }) +
+        " 更新 · 每 15 秒";
+    }
+    async function refresh() {
+      if (!token || document.hidden) return;
+      const current = ++seq;
+      try {
+        const data = await api("/stats", { offset });
+        if (current !== seq) return;
+        draw(data);
+        $("msg").textContent = "";
+      } catch (e) {
+        if (current !== seq) return;
+        if (e === 401) {
+          clear();
+          $("msg").textContent = "請重新登入";
+        } else $("msg").textContent = "更新失敗，資料可能已過期。";
+      }
+    }
+    $("login").onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const r = await api("/login", {
+          username: $("user").value,
+          password: $("pass").value,
+        });
+        token = r.token;
+        $("login").hidden = true;
+        $("report").hidden = $("exit").hidden = false;
+        timer = setTimeout(clear, 1800000);
+        await refresh();
+      } catch (e) {
+        $("msg").textContent =
+          e === 429
+            ? "嘗試次數過多，請稍後再試。"
+            : e === 401
+              ? "帳號或密碼錯誤。"
+              : "暫時無法連線，請稍後再試。";
+      } finally {
+        $("pass").value = "";
+      }
+    };
+    $("exit").onclick = () => {
+      api("/logout").catch(() => {});
+      clear();
+    };
+    $("prev").onclick = () => {
+      offset = Math.max(0, offset - 20);
+      refresh();
+    };
+    $("next").onclick = () => {
+      offset += 20;
+      refresh();
+    };
+    setInterval(refresh, 15000);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("pagehide", clear);
+  </script>
+</html>

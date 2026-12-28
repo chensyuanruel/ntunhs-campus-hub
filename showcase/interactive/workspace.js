@@ -352,7 +352,7 @@ export function createDesk({ term, $, escapeText: h, chosen, times, flash }) {
           ),
       ) +
       block(
-        "校園意見箱",
+        "校園意見箱（僅本機演練）",
         form("feedback", area("意見"), "提出意見") +
           list(db.feedback, (x) => h(x.text + " · " + (x.reply || "待回覆"))),
       ) +

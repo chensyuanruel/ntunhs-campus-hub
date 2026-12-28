@@ -38,9 +38,25 @@ nav{gap:5px}nav button{padding:8px 12px}
 .termSwitch a:focus-visible{outline:3px solid #eb8920}
 .hero #asOf{margin-top:10px;letter-spacing:0}
 @media(max-width:480px){.termSwitch{width:100%}.termSwitch a{flex:1;padding:5px 2px;font-size:14px}}
+#metricsChoice{border-radius:14px;background:#e0f3ed;padding:14px 18px;margin-bottom:16px;color:#11443d;line-height:1.6;font-size:14px}
+#siteFeedback{max-width:min(92vw,480px);max-height:90dvh;overflow:auto}
+#siteFeedback label{display:block;margin:12px 0;font-weight:600}
+#siteFeedback select,#comment{display:block;width:100%;margin-top:6px;font-size:16px}
+#siteFeedback hr{border:0;border-top:1px solid #cbdad9}
+#giveFeedback{min-height:44px;padding:8px 12px}
 </style></head>
-<body><header><b><i>北</i> NTUNHS Campus Hub</b><small>第七組 · 互動展示</small><nav aria-label="工作區"><button data-view="browse" aria-pressed="true">找課程</button><button data-view="plan">週課表 <span id="count">0</span></button><button data-view="guide">校園導航</button><button data-view="student">學生</button><button data-view="teacher">教師</button><button data-view="books">圖書館</button><button data-view="admin">管理演練</button></nav></header>
+<body><header><b><i>北</i> NTUNHS Campus Hub</b><button id="giveFeedback" class="secondary">網站回饋</button><nav aria-label="工作區"><button data-view="browse" aria-pressed="true">找課程</button><button data-view="plan">週課表 <span id="count">0</span></button><button data-view="guide">校園導航</button><button data-view="student">學生</button><button data-view="teacher">教師</button><button data-view="books">圖書館</button><button data-view="admin">管理演練</button></nav></header>
 <main>
+<div id="metricsChoice" hidden><div>願意協助測試嗎？同意後會以隨機識別碼統計活躍瀏覽器、裝置類型、功能使用與搜尋命中的公開課號。資料存於 Google 雲端（孟買），不傳送搜尋原文、定位或課表。可隨時在「網站回饋」退出。</div><div class="tools"><button id="allowStats" class="main">同意統計</button><button id="skipStats">略過</button></div></div>
+<dialog id="siteFeedback" aria-labelledby="feedbackTitle">
+<div class="row"><h2 id="feedbackTitle">網站回饋</h2><button id="closeFeedback">關閉</button></div>
+<p>內容會送到網站擁有者的私人後台，儲存於 Google 雲端（孟買）。請勿填寫個資、帳密、健康資訊或違法內容。</p>
+<label>整體滿意度<select id="stars"><option value="">請評分</option><option value="5">5 · 非常滿意</option><option value="4">4 · 滿意</option><option value="3">3 · 普通</option><option value="2">2 · 不滿意</option><option value="1">1 · 非常不滿意</option></select></label>
+<label>類別<select id="category"><option>功能建議</option><option>問題回報</option><option>使用心得</option></select></label>
+<label>你的意見<textarea maxlength="500" id="comment" rows="4" placeholder="在哪一步遇到什麼問題？"></textarea></label>
+<button class="main" id="sendFeedback">送出回饋</button><p id="sentStatus" role="status"></p>
+<hr><label><input type="checkbox" id="statsOpt"> 參加匿名使用統計</label><small>以隨機識別碼計算活躍瀏覽器、裝置類型、功能次數與搜尋命中的公開課號。取消後停止傳送，不影響使用。</small>
+</dialog>
 <div id="desk" hidden></div><div id="browse">
 <div class="hero">
 <svg viewBox="0 0 380 200" aria-hidden="true" fill="none" stroke="#88d8c8" stroke-width="1.8"><circle cx="255" cy="79" r="48" fill="#f6d794" stroke="none"/><path d="M0 173L128 87L193 129L320 34L390 95V220H0" fill="#285965"/><path d="M0 186L162 143L254 168L380 94V210H0" fill="#12796d"/><path d="M80 200V120L160 95V64L217 30L274 64V94L351 119V200" fill="#144453"/><path d="M142 75L217 29L292 75M168 74H266M194 200V127Q217 103 240 127V200M165 95V200M270 95V200M90 142H155M280 142H343M90 162H155M280 162H343"/><circle cx="217" cy="81" r="15"/><path d="M217 71V81L224 86"/></svg>

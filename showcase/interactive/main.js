@@ -326,3 +326,6 @@ $('auto').onclick=()=>{
  undo.onclick=()=>{state.plan=before.filter(id=>byId.has(id));$('reason').hidden=true;refresh();};
  $('reason').append(undo);
 };
+
+import {startInsights} from './insights';
+if(location.protocol!=='file:')startInsights($,original,normal);

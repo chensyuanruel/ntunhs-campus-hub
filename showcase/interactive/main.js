@@ -8,8 +8,19 @@ const days='日一二三四五六日';
 const clock=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
 const normal=s=>s.normalize('NFKC').replace(/\s/g,'').toLowerCase();
 const escapeText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const semester={name:'115-1',startAt:'2026-09-07T00:00:00+08:00',endAt:'2027-01-09T23:59:59+08:00',weekStartAt:'2026-09-06T00:00:00+08:00',excludedDatesJson:JSON.stringify(['2026-09-25','2026-09-28','2026-10-09','2026-10-10','2026-10-26','2026-12-25','2026-12-31','2027-01-01'])};
-const storageKey='ntunhs.public.workshop.v1';
+const spring=snapshot.term==='1152';
+$('term'+snapshot.term).setAttribute('aria-current','page');
+$('planTerm').textContent=snapshot.termLabel;
+const asOf=new Date(snapshot.verifiedAt).toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei'});
+$('asOf').textContent=snapshot.termLabel+' · '+asOf+' 公開快照 · '+snapshot.courseCount.toLocaleString('zh-TW')+' 門';
+if(spring)$('q').placeholder='課名、老師或課號，例如 人工智慧';
+// 115 學年度行事曆第 2 頁，第二學期第一週從 2/14（日）算起。
+const semester=spring?{
+ name:'115-2',startAt:'2027-02-15T00:00:00+08:00',endAt:'2027-06-19T23:59:59+08:00',
+ weekStartAt:'2027-02-14T00:00:00+08:00',
+ excludedDatesJson:JSON.stringify(['2027-02-28','2027-03-01','2027-04-04','2027-04-05','2027-04-06','2027-04-30','2027-05-01','2027-06-09'])
+}:{name:'115-1',startAt:'2026-09-07T00:00:00+08:00',endAt:'2027-01-09T23:59:59+08:00',weekStartAt:'2026-09-06T00:00:00+08:00',excludedDatesJson:JSON.stringify(['2026-09-25','2026-09-28','2026-10-09','2026-10-10','2026-10-26','2026-12-25','2026-12-31','2027-01-01'])};
+const storageKey=spring?'ntunhs.public.workshop.v1.1152':'ntunhs.public.workshop.v1';
 function storageWarning(){$('storage').textContent='瀏覽器未允許儲存，重新整理後可能遺失試排。';}
 let state={plan:[],stars:[],locals:[]};
 try {
@@ -179,9 +190,9 @@ $('ics').onclick=()=>{
  const content=calendarIcs({id:'public',name:'北護試排',status:'draft',term:semester,items:chosen().map(course=>({course}))});
  if(!content.includes('BEGIN:VEVENT'))return flash('請先加入有上課時間的課程。');
  const link=document.createElement('a');
- link.href=URL.createObjectURL(new Blob([content],{type:'text/calendar;charset=utf-8'}));link.download='北護試排.ics';document.body.append(link);link.click();link.remove();
+ link.href=URL.createObjectURL(new Blob([content],{type:'text/calendar;charset=utf-8'}));link.download='北護試排-'+semester.name+'.ics';document.body.append(link);link.click();link.remove();
  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
- $('outcome').innerHTML='<div class="notice">請用電腦開啟 <a href="https://calendar.google.com/calendar/r/settings/export" target="_blank" rel="noopener noreferrer">Google 日曆匯入頁面 ↗</a>，選擇北護試排.ics 與目標日曆。匯入後不會自動同步，時段未定的課程會略過。</div>';
+ $('outcome').innerHTML='<div class="notice">請用電腦開啟 <a href="https://calendar.google.com/calendar/r/settings/export" target="_blank" rel="noopener noreferrer">Google 日曆匯入頁面 ↗</a>，選擇北護試排-'+semester.name+'.ics 與目標日曆。匯入後不會自動同步，時段未定的課程會略過。</div>';
 };
 function invalidate(){preview=[];$('review').textContent='';$('publish').disabled=true;}
 $('csv').oninput=invalidate;
@@ -288,7 +299,7 @@ function similar(a,b){
  return true;
 }
 $('localFind').oninput=()=>{for(const item of $('locals').children)item.hidden=!normal(item.textContent).includes(normal($('localFind').value));};
-const {showDesk,audit}=createDesk({$,escapeText,chosen,times,switchView,flash});
+const {showDesk,audit}=createDesk({term:semester.name,$,escapeText,chosen,times,switchView,flash});
 drawRoute();rebuild();refresh(false);
 for(const major of [...new Set(original.map(c=>c.department))].sort((a,b)=>a.localeCompare(b,'zh-TW')))$('major').add(new Option(major,major));
 $('major').value='資訊管理系日間部四技';

@@ -1,6 +1,6 @@
 // Public teaching sandbox. No production identity, credentials or network writes.
-export function createDesk({ $, escapeText: h, chosen, times, flash }) {
-  const key = "ntunhs-work-demo-v1";
+export function createDesk({ term, $, escapeText: h, chosen, times, flash }) {
+  const key = term === "115-2" ? "ntunhs-work-demo-v1.1152" : "ntunhs-work-demo-v1";
   const roles = {
     student: "學生",
     teacher: "教師",
@@ -125,7 +125,7 @@ export function createDesk({ $, escapeText: h, chosen, times, flash }) {
     "</select>";
   const status = (x) => '<span class="pill">' + h(x) + "</span>";
   const hero = (title, sub) =>
-    '<div class="hero"><p>115-1　／　示範資料 · 同一瀏覽器共用，請勿輸入個資或真實密碼</p><h1>' +
+    '<div class="hero"><p>' + h(term) + '　／　示範資料 · 同一瀏覽器共用，請勿輸入個資或真實密碼</p><h1>' +
     h(title) +
     "</h1><p>" +
     h(sub) +

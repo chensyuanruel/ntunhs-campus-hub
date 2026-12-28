@@ -32,13 +32,23 @@ nav{gap:5px}nav button{padding:8px 12px}
 #filterHint{margin:10px 0;color:#435f6c;font-size:14px}
 @media(max-width:900px){.criteria{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){.criteria label:first-child,.criteria label:last-child{grid-column:1/-1}}
+#terms{display:inline-flex;gap:4px;border-radius:12px;background:#082c36;padding:4px}
+#terms a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 14px;color:white;text-decoration:none;border-radius:9px;font-size:15px;font-weight:650}
+#terms [aria-current]{background:#b3f2d7;color:#103a47}
+#terms a:focus-visible{outline:3px solid #eb8920}
+.hero #asOf{margin-top:10px;letter-spacing:0}
+@media(max-width:480px){#terms{width:100%}#terms a{flex:1;padding:5px 2px;font-size:14px}}
 </style></head>
 <body><header><b><i>北</i> NTUNHS Campus Hub</b><small>第七組 · 互動展示</small><nav aria-label="工作區"><button data-view="browse" aria-pressed="true">找課程</button><button data-view="plan">週課表 <span id="count">0</span></button><button data-view="guide">校園導航</button><button data-view="student">學生</button><button data-view="teacher">教師</button><button data-view="books">圖書館</button><button data-view="admin">管理演練</button></nav></header>
 <main>
 <div id="desk" hidden></div><div id="browse">
 <div class="hero">
 <svg viewBox="0 0 380 200" aria-hidden="true" fill="none" stroke="#88d8c8" stroke-width="1.8"><circle cx="255" cy="79" r="48" fill="#f6d794" stroke="none"/><path d="M0 173L128 87L193 129L320 34L390 95V220H0" fill="#285965"/><path d="M0 186L162 143L254 168L380 94V210H0" fill="#12796d"/><path d="M80 200V120L160 95V64L217 30L274 64V94L351 119V200" fill="#144453"/><path d="M142 75L217 29L292 75M168 74H266M194 200V127Q217 103 240 127V200M165 95V200M270 95V200M90 142H155M280 142H343M90 162H155M280 162H343"/><circle cx="217" cy="81" r="15"/><path d="M217 71V81L224 86"/></svg>
-<p>115 學年度上學期　/　公開課程快照</p><h1>這學期，想學什麼？</h1>
+<div id="terms" role="group" aria-label="選擇學期">
+<a id="term1151" href="?term=1151">115-1 上學期</a>
+<a id="term1152" href="?term=1152">115-2 下學期</a>
+</div>
+<p id="asOf"></p><h1>這學期，想學什麼？</h1>
 <div class="search"><input id="q" list="suggest" type="search" aria-label="搜尋課程" placeholder="課名、老師或課號，例如 R語言" maxlength="90"><button id="when">依空堂找課</button></div>
 </div>
 <datalist id="suggest"></datalist>
@@ -62,7 +72,7 @@ nav{gap:5px}nav button{padding:8px 12px}
 <section><div class="row"><h2 id="total" aria-live="polite"></h2><button id="summary" class="secondary" data-view="plan"></button></div><div class="cards" id="cards"></div><button id="more">顯示更多課程</button></section>
 </div>
 <div id="plan" hidden>
-<div class="hero"><p>115 學年度上學期　/　模擬課表</p><h1 id="credits"></h1><div class="tools"><button id="simulate">一鍵模擬加選</button><button id="ics">匯入 Google 日曆</button><button data-view="browse">繼續找課</button></div></div>
+<div class="hero"><p><span id="planTerm"></span>　/　模擬課表</p><h1 id="credits"></h1><div class="tools"><button id="simulate">一鍵模擬加選</button><button id="ics">匯入 Google 日曆</button><button data-view="browse">繼續找課</button></div></div>
 <div id="reason" hidden></div><div id="outcome" aria-live="polite"></div><section><div class="row"><h2>我的週課表</h2><select id="week" aria-label="檢視週次"><option value="0">全部週次</option></select></div><p>點 ＋ 查這一節的課，點課名查看教室位置。</p><div id="grid"></div><div id="planList"></div></section>
 <details class="paper"><summary>核對選課清單與校方入口</summary><p>本頁不送件。正式選課結果請登入學校系統查證。</p><textarea readonly aria-label="預排課程清單" id="copy"></textarea><a href="https://system16.ntunhs.edu.tw/myNTUNHS_coc/" target="_blank" rel="noopener noreferrer">前往校方核對 ↗</a></details>
 </div>
@@ -75,7 +85,7 @@ nav{gap:5px}nav button{padding:8px 12px}
 <section><h2>本機示範課程</h2><span id="version"></span><input id="localFind" placeholder="搜尋示範課程" aria-label="搜尋示範課程"><div id="locals" class="cards"></div></section>
 </div>
 <p id="storage" role="status"></p></main>
-<footer>北護課程查詢與預選課系統 · 公開快照 2026/10/29<br>非校方正式服務。試排、收藏與示範課程只存在目前瀏覽器，無法跨裝置同步。<br><a href="https://library.ntunhs.edu.tw/" target="_blank" rel="noopener noreferrer">學校圖書館 ↗</a></footer>
+<footer>北護課程查詢與預選課系統 · <a href="https://system10.ntunhs.edu.tw/AcadInfoSystem/Modules/QueryCourse/QueryCourse.aspx" target="_blank" rel="noopener noreferrer">校方課程查詢 ↗</a><br>非校方正式服務。試排、收藏與示範課程只存在目前瀏覽器，無法跨裝置同步。<br><a href="https://library.ntunhs.edu.tw/" target="_blank" rel="noopener noreferrer">學校圖書館 ↗</a></footer>
 <dialog id="picker"><h2>選擇空堂</h2><p>只顯示所有節次都落在所選格內的課。</p><div id="slots"></div><div class="tools"><button id="apply" class="main">套用空堂</button><button id="cancel">取消</button></div></dialog>
 <dialog id="confirm"><h2>要替換衝堂的課嗎？</h2><p id="conflicts"></p><div class="tools"><button id="replace" class="main">確認替換</button><button id="keep">保留原課表</button></div></dialog><div id="flash" role="status"></div>
 <script>/*BUNDLE*/</script></body></html>

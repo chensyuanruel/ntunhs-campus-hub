@@ -35,6 +35,14 @@ function rebuild(){
  $('dept').replaceChildren(new Option('所有系所',''));
  for(const name of new Set(courses.map(c=>c.department)))$('dept').add(new Option(name,name));
  $('dept').value=old;
+ for(const key of ['grade','credits']){
+  const select=$(key==='credits'?'filterCredits':key),previous=select.value;
+  select.options.length=1;
+  const values=courses.map(c=>c[key]).filter(v=>v!=null&&v!=='').map(String);
+  for(const v of [...new Set(values)].sort((a,b)=>a-b))select.add(new Option(v+(key==='grade'?' 年級':' 學分'),v));
+  select.value=previous;
+  if(select.selectedIndex<0)select.selectedIndex=0;
+ }
 }
 const chosen=()=>state.plan.map(k=>byId.get(k)).filter(Boolean);
 const overlaps=(a,b)=>a.meetings.some(x=>b.meetings.some(y=>meetingOverlaps(x,y)));
@@ -47,13 +55,31 @@ function card(c,admin=false) {
  (admin?'<button data-act="edit">編輯</button><button class="danger" data-act="archive">下架</button>':
  '<button data-act="star" aria-pressed="'+fav+'">'+(fav?'★ 已收藏':'☆ 收藏')+'</button><button class="'+(added?'secondary':'main')+'" data-act="toggle">'+(added?'移除試排':'加入試排')+'</button>')+'</div></article>';
 }
+const criteria=[...document.querySelectorAll('.criteria select,.criteria input')];
+for(let d=1;d<=7;d++)$('weekday').add(new Option('星期'+days[d],d));
+function advancedFilter(){
+ const {grade,weekday,filterCredits:credits,kind,seats}=Object.fromEntries(criteria.map(el=>[el.id,el.value]));
+ const start=$('fromTime').valueAsNumber/60000,end=$('toTime').valueAsNumber/60000;
+ const invalid=start>=end;
+ const count=criteria.filter(el=>el.value).length;
+ $('advancedCount').textContent=count?'· 已套用 '+count+' 項':'';
+ const known=c=>Number.isFinite(c.capacity)&&Number.isFinite(c.selectedCount);
+ const noSeats=seats==='open'&&!courses.some(known);
+ $('filterHint').textContent=invalid?'時段終點須晚於起點。':noSeats?'公開資料未提供完整名額，無法確認剩餘名額。請改選「全部課程」。':'時段與任一堂課重疊即符合。公開課程未公布名額上限。';
+ return c=>!invalid&&(!grade||String(c.grade)===grade)&&(!credits||String(c.credits)===credits)&&
+  (!kind||c.courseType?.includes(kind))&&
+  (!seats||(seats==='unknown'?!known(c):known(c)&&c.selectedCount<c.capacity))&&
+  ((!weekday&&isNaN(start)&&isNaN(end))||c.meetings.some(m=>(!weekday||m.weekday===Number(weekday))&&
+   m.periods.some(p=>(isNaN(start)||p.endMinute>start)&&(isNaN(end)||p.startMinute<end))));
+}
 function search(reset=true) {
+ const accepts=advancedFilter();
  if(reset)limit=12;
  const q=normal($('q').value),dept=$('dept').value;
  const matches=courses.filter(c=>q&&c.search.includes(q));
  const fuzzy=q.length>=3&&!matches.length;
  $('suggest').replaceChildren(...[...new Set(matches.slice(0,12).map(c=>c.name))].map(n=>new Option(n,n)));
- const found=courses.filter(c=>(!q||c.search.includes(q)||(fuzzy&&similar(normal(c.name),q)))&&(!dept||dept===c.department)&&
+ const found=courses.filter(c=>(!q||c.search.includes(q)||(fuzzy&&similar(normal(c.name),q)))&&(!dept||dept===c.department)&&accepts(c)&&
  (!isOn('saved')||state.stars.includes(c.id))&&
  (!slot||c.meetings.some(m=>(!slot.week||meetingOccurrences(m,semester).some(o=>o.week===slot.week))&&m.periods.some(p=>m.weekday+'-'+p.period===slot.key)))&&
  (!desired.size||c.meetings.length&&c.meetings.every(m=>m.periods.every(p=>desired.has(m.weekday+'-'+p.period))))&&
@@ -120,12 +146,14 @@ document.addEventListener('click',e=>{
  }
 });
 $('keep').onclick=()=>$('confirm').close();
-$('q').oninput=$('dept').onchange=()=>search();
+$('q').oninput=()=>search();
+for(const el of criteria)el.oninput=()=>search();
 $('more').onclick=()=>{limit+=12;search(false);};
 for(const id of ['available','saved'])$(id).onclick=()=>{$(id).setAttribute('aria-pressed',String(!isOn(id)));search();};
 $('week').onchange=renderPlan;
 $('reset').onclick=()=>{
- $('q').value=$('dept').value='';slot=null;desired.clear();$('when').textContent='依空堂找課';
+ for(const el of criteria)el.value='';
+ $('q').value='';slot=null;desired.clear();$('when').textContent='依空堂找課';
  for(const id of ['available','saved'])$(id).setAttribute('aria-pressed','false');search();
 };
 $('when').onclick=()=>{

@@ -1,0 +1,10 @@
+{
+  "dateTaipei": "2026-12-28",
+  "base": "d6d386069cb69b3f0244cacedcce771c7bb29784",
+  "source": "bdce92eb7a32fffaace8804a12f635d6a1a0b83b",
+  "htmlSha256": "3acffc3c508068d7ae35ba02db96ba1a450e73c764c1c5fc6ace97afcddfe904",
+  "scope": "showcase/interactive, isolated Chrome, 1274 courses",
+  "passedWidths": {"filters-test.mjs":[360,1366],"week-test.mjs":[360,1366],"workspace-test.mjs":[360,1366],"smoke.mjs":[1366,360,375]},
+  "plannerScenarios":852,
+  "publicDeployment":"unverified"
+}

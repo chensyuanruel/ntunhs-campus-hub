@@ -5,6 +5,18 @@ import { randomUUID, scryptSync } from "node:crypto";
 import { strict as assert } from "node:assert";
 import { chromium, webkit } from "@playwright/test";
 const db = new PGlite();
+const ddl = readFileSync(new URL('./hub.sql',import.meta.url),'utf8');
+await db.exec(ddl);
+await db.exec(ddl);
+await db.exec(`CREATE ROLE site;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO site;
+GRANT SELECT,INSERT,UPDATE ON hub_peak,hub_actions,hub_visitors TO site;
+GRANT SELECT,INSERT ON hub_daily,hub_feedback TO site;
+GRANT SELECT,INSERT,DELETE ON hub_sessions TO site;
+SET ROLE site;`);
+await assert.rejects(db.exec('CREATE TABLE public.invalid_test(n int)'),e=>e.code==='42501');
+console.log('PASS restricted SQL role');
 const query = async (sql, args = []) => {
   try {
     return (await db.query(sql, args)).rows;

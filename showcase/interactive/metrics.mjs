@@ -21,20 +21,7 @@ const actions = [
 ];
 const today = "(now() at time zone 'Asia/Taipei')::date";
 const live = "last_seen > now()-interval '60 seconds'";
-const schema = [
-  "CREATE TABLE IF NOT EXISTS hub_visitors (v text primary key,last_seen timestamptz not null,device text not null)",
-  "CREATE INDEX IF NOT EXISTS hub_last_seen ON hub_visitors(last_seen)",
-  "CREATE TABLE IF NOT EXISTS hub_daily (day date,v text,primary key(day,v))",
-  "CREATE TABLE IF NOT EXISTS hub_peak (day date primary key,n int not null)",
-  "CREATE TABLE IF NOT EXISTS hub_actions (action text,course text,n bigint,primary key(action,course))",
-  "CREATE TABLE IF NOT EXISTS hub_feedback (ticket text primary key,stars int,kind text,body text,created timestamptz default now())",
-  "CREATE TABLE IF NOT EXISTS hub_sessions (digest text primary key,expires timestamptz,version text)",
-];
 export function metrics({ query, origin, verifier, names }) {
-  let ready;
-  async function init() {
-    for (const cmd of schema) await query(cmd);
-  }
   const limits = new Map();
   function allow(key, max, ms) {
     const now = Date.now();
@@ -86,12 +73,7 @@ export function metrics({ query, origin, verifier, names }) {
       }
       if (!body || typeof body !== "object" || Array.isArray(body))
         return reply(400);
-      if (!ready)
-        ready = init().catch((e) => {
-          ready = null;
-          throw e;
-        });
-      await ready;
+
       if (path === "/login") {
         if (!allow("login" + remote, 8, 60000) || !allow("login", 30, 60000))
           return reply(429);

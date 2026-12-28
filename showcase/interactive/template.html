@@ -23,16 +23,39 @@ nav{gap:5px}nav button{padding:8px 12px}
 #desk .hero,#management .hero{margin-bottom:16px;padding:24px}
 #reason{padding:14px;background:#dff4ee;margin:10px 0;border-radius:12px}
 @media(max-width:600px){nav{display:grid;grid-template-columns:repeat(4,1fr)}nav button{padding:6px 2px;font-size:12px}.smart select{width:100%}}
-#jump{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}#jump button{font-size:13px;padding:8px}.tiles input[type=file]{padding:5px} [hidden]{display:none!important}</style></head>
+#jump{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}#jump button{font-size:13px;padding:8px}.tiles input[type=file]{padding:5px} [hidden]{display:none!important}#advanced{margin-top:14px;background:white;border:1px solid #cfdee3;border-radius:16px;padding:6px 16px;color:#163346}
+#advanced summary{font-weight:700;min-height:44px;line-height:28px}
+#advancedCount{color:#126a60;font-size:14px}
+.criteria{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:10px 0}
+.criteria label{display:grid;min-width:0;gap:6px;font-size:14px;font-weight:600}
+.criteria select,.criteria input{width:100%;height:46px;font-size:16px;font-weight:400;padding:8px}
+#filterHint{margin:10px 0;color:#435f6c;font-size:14px}
+@media(max-width:900px){.criteria{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.criteria label:first-child,.criteria label:last-child{grid-column:1/-1}}
+</style></head>
 <body><header><b><i>北</i> NTUNHS Campus Hub</b><small>第七組 · 互動展示</small><nav aria-label="工作區"><button data-view="browse" aria-pressed="true">找課程</button><button data-view="plan">週課表 <span id="count">0</span></button><button data-view="guide">校園導航</button><button data-view="student">學生</button><button data-view="teacher">教師</button><button data-view="books">圖書館</button><button data-view="admin">管理演練</button></nav></header>
 <main>
 <div id="desk" hidden></div><div id="browse">
 <div class="hero">
 <svg viewBox="0 0 380 200" aria-hidden="true" fill="none" stroke="#88d8c8" stroke-width="1.8"><circle cx="255" cy="79" r="48" fill="#f6d794" stroke="none"/><path d="M0 173L128 87L193 129L320 34L390 95V220H0" fill="#285965"/><path d="M0 186L162 143L254 168L380 94V210H0" fill="#12796d"/><path d="M80 200V120L160 95V64L217 30L274 64V94L351 119V200" fill="#144453"/><path d="M142 75L217 29L292 75M168 74H266M194 200V127Q217 103 240 127V200M165 95V200M270 95V200M90 142H155M280 142H343M90 162H155M280 162H343"/><circle cx="217" cy="81" r="15"/><path d="M217 71V81L224 86"/></svg>
 <p>115 學年度上學期　/　公開課程快照</p><h1>這學期，想學什麼？</h1>
-<div class="search"><input id="q" list="suggest" type="search" aria-label="搜尋課程" placeholder="課名、老師或課號，例如 R語言" maxlength="90"><select id="dept" aria-label="開課系所"><option value="">所有系所</option></select><button id="when">依空堂找課</button></div>
+<div class="search"><input id="q" list="suggest" type="search" aria-label="搜尋課程" placeholder="課名、老師或課號，例如 R語言" maxlength="90"><button id="when">依空堂找課</button></div>
 </div>
 <datalist id="suggest"></datalist>
+<details id="advanced" open>
+<summary>進階條件 <span id="advancedCount"></span></summary>
+<div class="criteria">
+<label>開課系所<select id="dept" aria-label="開課系所"><option value="">所有系所</option></select></label>
+<label>年級<select id="grade"><option value="">所有年級</option></select></label>
+<label>星期<select id="weekday"><option value="">所有星期</option></select></label>
+<label>時段起點<input type="time" id="fromTime"></label>
+<label>時段終點<input type="time" id="toTime"></label>
+<label>學分<select id="filterCredits"><option value="">所有學分</option></select></label>
+<label>必選修<select id="kind"><option value="">所有類型</option><option>必修</option><option>選修</option></select></label>
+<label>名額<select id="seats"><option value="">全部課程</option><option value="open">僅已知尚有名額</option><option value="unknown">名額未公布</option></select></label>
+</div>
+<p id="filterHint" role="status"></p>
+</details>
 <section class="row smart"><strong>智慧排課</strong><select id="major" aria-label="排課科系"></select><select id="year" aria-label="排課年級"></select>
 <label>學分上限 <input id="cap" type="number" min="1" max="35" value="20" style="width:70px"></label><select id="pref" aria-label="排課偏好"><option value="regular">減少空堂</option><option value="compact">集中上課日</option><option value="late">避開早八、早九</option></select><button class="main" id="auto">AI 一鍵排課</button><small>本機啟發式搜尋 · 保留已選課，優先必修與收藏。推薦不保證全域最佳或符合修課資格。</small><div id="why" role="status"></div></section>
 <div class="filters"><button id="available" aria-pressed="false">排除衝堂</button><button id="saved" aria-pressed="false">我的收藏</button><button id="reset" class="secondary">清除篩選</button></div>
